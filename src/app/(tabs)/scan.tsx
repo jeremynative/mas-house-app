@@ -13,6 +13,9 @@ import { station, type ScanResult } from '@/lib/station';
 import { stationAddress, useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
+// The on-screen frame, as a share of the camera area.
+const GUIDE = { w: 0.86, h: 0.7 };
+
 export default function ScanScreen() {
   const catalog = useCatalog();
   const stationUrl = useStore(stationAddress);
@@ -32,10 +35,24 @@ export default function ScanScreen() {
   const [photo, setPhoto] = useState('');
   const [result, setResult] = useState<ScanResult | null>(null);
 
-  const identify = async (uri: string) => {
+  const [view, setView] = useState({ w: 0, h: 0 });
+  const [torch, setTorch] = useState(false);
+  // framed: the photo came from the camera, so keep only what was inside the on-screen frame.
+  const identify = async (uri: string, framed = false) => {
     setBusy(true); setError(''); setResult(null); setPhoto(uri);
     try {
-      const img = await ImageManipulator.manipulate(uri).resize({ width: 900 }).renderAsync();
+      let img = await ImageManipulator.manipulate(uri).resize({ width: 1200 }).renderAsync();
+      if (framed && view.w && view.h) {
+        // The camera preview fills the screen area by cropping the photo's edges; work out which part of
+        // the photo the frame covered, plus a little extra all round.
+        const scale = Math.max(view.w / img.width, view.h / img.height);
+        const w = Math.min(img.width, Math.round((view.w * GUIDE.w * 1.1) / scale));
+        const h = Math.min(img.height, Math.round((view.h * GUIDE.h * 1.1) / scale));
+        const whole = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
+        img = await ImageManipulator.manipulate(whole.uri)
+          .crop({ originX: Math.round((img.width - w) / 2), originY: Math.round((img.height - h) / 2), width: w, height: h }).renderAsync();
+        setPhoto((await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 })).uri);
+      }
       const saved = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
       scanPhoto.uri = saved.uri; scanPhoto.base64 = saved.base64 || '';
       setResult(await station.identify(scanPhoto.base64));
@@ -47,7 +64,8 @@ export default function ScanScreen() {
   };
   const shoot = async () => {
     const shot = await camera.current?.takePictureAsync({ quality: 0.7 });
-    if (shot?.uri) identify(shot.uri);
+    setTorch(false);
+    if (shot?.uri) identify(shot.uri, true);
   };
   const pick = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
@@ -121,7 +139,12 @@ export default function ScanScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#111' }}>
       {permission?.granted ? (
-        <CameraView ref={camera} style={{ flex: 1 }} facing="back" />
+        <View style={{ flex: 1 }} onLayout={(e) => setView({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+          <CameraView ref={camera} style={{ flex: 1 }} facing="back" enableTorch={torch} />
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: `${GUIDE.w * 100}%`, height: `${GUIDE.h * 100}%`, borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)', borderRadius: 14 }} />
+          </View>
+        </View>
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}>
           <Text style={{ color: '#fff', fontSize: 17, textAlign: 'center', lineHeight: 24 }}>
@@ -140,10 +163,11 @@ export default function ScanScreen() {
             </View>
           </View>
         ) : (
-          <Text style={{ color: '#ddd', textAlign: 'center', fontSize: 15 }}>Stand in front of the artwork and fit all of it in the picture.</Text>
+          <Text style={{ color: '#ddd', textAlign: 'center', fontSize: 15 }}>Stand in front of the artwork and fit all of it inside the frame.</Text>
         )}
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
           {permission?.granted ? <Button title="Scan artwork" onPress={shoot} style={{ minWidth: 170 }} /> : null}
+          {permission?.granted ? <Button title={torch ? "Light off" : "Light"} kind="plain" onPress={() => setTorch((t) => !t)} /> : null}
           <Button title="Choose a photo" kind="plain" onPress={pick} />
         </View>
       </View>

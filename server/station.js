@@ -37,6 +37,7 @@ const AIRTABLE_TOKEN = cfg.AIRTABLE_TOKEN || '';
 
 // ---- image recognition ------------------------------------------------------
 let extractor;
+export async function loadModel() { extractor ||= await pipeline('image-feature-extraction', 'Xenova/dinov2-small', { dtype: 'fp32' }); }
 async function embed(buf) {
   const { data, info } = await sharp(buf).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const out = await extractor(new RawImage(new Uint8ClampedArray(data), info.width, info.height, 3));
@@ -78,7 +79,7 @@ async function findArtwork(buf) {
 }
 
 // Two fingerprints per picture: the whole picture, and just the artwork found in it.
-export async function fingerprints(input) {
+export async function fingerprints(input, opts = {}) {
   const buf = await sharp(input).rotate().resize(448, 448, { fit: 'inside' }).jpeg({ quality: 90 }).toBuffer();
   const out = [await embed(buf)];
   const box = await findArtwork(buf);
@@ -89,6 +90,14 @@ export async function fingerprints(input) {
     const width = Math.max(8, Math.min(m.width - left, Math.round(box.width * m.width)));
     const height = Math.max(8, Math.min(m.height - top, Math.round(box.height * m.height)));
     out.push(await embed(await sharp(buf).extract({ left, top, width, height }).toBuffer()));
+  }
+  // A visitor's photo: the artwork is somewhere near the middle, so also try the middle of the picture.
+  if (opts.query) {
+    const m = await sharp(buf).metadata();
+    for (const f of [0.78, 0.58]) {
+      const width = Math.round(m.width * f), height = Math.round(m.height * f);
+      out.push(await embed(await sharp(buf).extract({ left: (m.width - width) >> 1, top: (m.height - height) >> 1, width, height }).toBuffer()));
+    }
   }
   return out;
 }
@@ -241,7 +250,7 @@ const server = http.createServer(async (req, res) => {
       try {
         const { image } = await readBody(req, 8e6);
         if (!image) return send(400, { error: 'No photo.' });
-        return send(200, match(await fingerprints(Buffer.from(image, 'base64')), index));
+        return send(200, match(await fingerprints(Buffer.from(image, 'base64'), { query: true }), index));
       } finally { scans.running--; }
     }
     if (url.pathname.startsWith('/admin/')) {
@@ -263,7 +272,7 @@ const server = http.createServer(async (req, res) => {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(here, 'station.js')) {
   console.log("Ma's House Station starting (first start downloads the image model, about 90 MB)...");
-  extractor = await pipeline('image-feature-extraction', 'Xenova/dinov2-small', { dtype: 'fp32' });
+  await loadModel();
   await refresh();
   setInterval(() => refresh().catch((e) => console.warn('Catalog refresh failed:', e.message)), 60 * 60 * 1000);
   server.listen(PORT, '0.0.0.0', () => {

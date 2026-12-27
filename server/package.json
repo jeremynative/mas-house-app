@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node station.js"
+    "start": "node station.js",
+    "bench": "node bench-scan.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

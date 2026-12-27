@@ -1,3 +1,6 @@
+- Scan now shows a frame to fit the artwork in, and reads only what is inside it. A Light button helps in dim rooms.
+  Test: Open Scan, fit an artwork inside the white frame, press Scan artwork.
+  Test: Press Light on the Scan screen; the phone flashlight should turn on.
 - Scanning works on cell signal as well as Wi-Fi, with nothing to enter. Listen plays a recording in Jeremy's voice where one exists. New "On view now" filter on the Art tab; admins mark artworks on view from the artwork page.
     Test: turn Wi-Fi off, open Scan and scan an artwork. Open any artwork as admin, press "Mark as on view", then choose "On view now" on the Art tab.
 - An admin who is also an artist can switch between "Ma's House admin" and their artist profile, under Account and above the message box in chat. Messages show as Ma's House or under their own name.
