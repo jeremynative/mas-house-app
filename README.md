@@ -69,3 +69,13 @@ Settings go in `server/.env`:
 - **iOS (App Store / TestFlight):** not set up. Needs an Apple Developer account and an Expo account (`eas build -p ios`, `eas submit`).
 - **Google Play:** not set up; optional.
 - **Web (mashouse.studio):** not set up. `npx expo export -p web` makes the site files in `dist/`.
+
+## Status, 2026-12-27 (handoff)
+
+Live pieces outside this repository:
+- **Supabase** project "Ma's House App": tables in `supabase/schema.sql` (run by hand in the SQL editor; the file is the record). Added today: `app_settings`, `on_view`, `messages.as_house`, `artist_pages.statement`.
+- **Station** runs on the house PC (`node server/station.js`, port 8790) and is reachable from the internet through Tailscale Funnel at `https://desktop-fq0r894.tail879e61.ts.net` (turn off: `tailscale funnel --https=443 off`). That address is the `station_url` row in `app_settings`, which every app reads. The station is started by hand; it does not start with Windows yet.
+- **Recorded audio** for Listen: `audio` branch (`<id>.mp3` + `index.json`), words in `audio/scripts.json`. The recordings are made on the Mac mini with the Qwen3-TTS narration tool in Jeremy's voice; requested 2026-12-27, none published yet.
+- **On view**: an admin marks artworks from the artwork page; nothing is marked yet. Airtable's own "On View" value is not read.
+
+Open: iOS build, email sender for sign-in codes, Airtable token for the station (Add to Airtable), web version on mashouse.studio, merging duplicate artists that have two site pages.
