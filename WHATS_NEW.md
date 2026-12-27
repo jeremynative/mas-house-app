@@ -1,3 +1,5 @@
+- An admin who is also an artist can switch between "Ma's House admin" and their artist profile, under Account and above the message box in chat. Messages show as Ma's House or under their own name.
+    Test: open Account; "Use the app as" shows two choices. Open a chat room; "Posting as Ma's House" shows above the message box, and Switch changes it to your name.
 - The Ma's House logo is in the header; pressing the logo or the name opens the About page from mashouse.studio inside the app.
     Test: on the Art tab press the logo at the top; the About page should open with the group photo and text.
 - Search suggests artists, titles and materials as you type, has an X at the right to clear it, and ignores accents (elan finds Élan).

@@ -46,6 +46,7 @@ create table messages (
   channel_id text not null references channels on delete cascade,
   author uuid not null references profiles on delete cascade,
   body text not null check (length(body) between 1 and 8000),
+  as_house boolean not null default false,   -- an admin posting as Ma's House, not under their own name
   created_at timestamptz not null default now()
 );
 create index on messages (channel_id, created_at);
@@ -97,6 +98,8 @@ create policy "read messages in my channels" on messages for select to authentic
   using (exists (select 1 from channels c where c.id = channel_id and can_use(c)));
 create policy "post in open channels" on messages for insert to authenticated
   with check (author = auth.uid() and exists (select 1 from channels c where c.id = channel_id and can_use(c) and not c.archived));
+create policy "only admins post as the house" on messages as restrictive for insert to authenticated
+  with check (not as_house or my_role() = 'admin');
 create policy "admins remove messages" on messages for delete to authenticated using (my_role() = 'admin');
 
 create policy "read approved or own submissions" on submissions for select

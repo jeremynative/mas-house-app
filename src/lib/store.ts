@@ -24,6 +24,7 @@ type State = {
   profiles: Record<string, Profile>;
   submissions: Submission[];
   lastRead: Record<string, number>;
+  asArtist: boolean;        // an admin who is also an artist: true while they act as their artist self
   people: Person[];
   error: string;
 };
@@ -37,7 +38,7 @@ const seedChannels: Channel[] = [
 
 let state: State = {
   ready: false, session: null, stationUrl: '', stationKey: '', stationShared: '', channels: hosted ? [] : seedChannels,
-  messages: [], profiles: {}, submissions: [], lastRead: {}, people: [], error: '',
+  messages: [], profiles: {}, submissions: [], lastRead: {}, asArtist: false, people: [], error: '',
 };
 const KEY = 'mashouse.v1';
 const listeners = new Set<() => void>();
@@ -46,7 +47,7 @@ function set(patch: Partial<State>) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
   const { ready, people, error, ...all } = state;
-  const save = hosted ? { stationUrl: all.stationUrl, stationKey: all.stationKey, stationShared: all.stationShared, lastRead: all.lastRead } : all;
+  const save = hosted ? { stationUrl: all.stationUrl, stationKey: all.stationKey, stationShared: all.stationShared, lastRead: all.lastRead, asArtist: all.asArtist } : all;
   AsyncStorage.setItem(hosted ? KEY + '.device' : KEY, JSON.stringify(save)).catch(() => {});
 }
 
@@ -59,6 +60,8 @@ export function useStore<T>(pick: (s: State) => T): T {
 }
 export const getState = () => state;
 // The station address in use: one typed on this device wins, otherwise the shared one.
+// An admin posts in chat as Ma’s House unless they have switched to their artist profile.
+export const postsAsHouse = (s: { session: Session | null; asArtist: boolean }) => s.session?.role === 'admin' && !(s.asArtist && s.session.artistSlug);
 export const stationAddress = (s: { stationUrl: string; stationShared: string }) => s.stationUrl || s.stationShared;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -66,7 +69,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const rolesFor = (min: Role): Role[] | undefined => (min === 'visitor' ? undefined : min === 'alumni' ? ['alumni', 'admin'] : ['admin']);
 const person = (id: string) => state.people.find((p) => p.id === id);
 const toMessage = (m: any): Message => ({
-  id: String(m.id), channelId: m.channel_id, author: person(m.author)?.name || 'Member', role: person(m.author)?.role || 'visitor',
+  id: String(m.id), channelId: m.channel_id, author: person(m.author)?.name || 'Member', role: person(m.author)?.role || 'visitor', house: !!m.as_house,
   text: m.body, at: Date.parse(m.created_at), mine: m.author === state.session?.id,
 });
 const toChannel = (c: any): Channel => ({
@@ -186,16 +189,18 @@ export const actions = {
     if (!error) set({ stationShared: url });
     return error ? friendly(error.message) : '';
   },
+  // Admin who is also an artist: switch between Ma’s House and their own artist profile.
+  actAsArtist(on: boolean) { set({ asArtist: on }); },
   setStation(stationUrl: string, stationKey: string) {
     set({ stationUrl: stationUrl.trim().replace(/\/+$/, ''), stationKey: stationKey.trim().toUpperCase() });
   },
   send(channelId: string, text: string) {
     const s = state.session;
     if (!s || !text.trim()) return;
-    const m: Message = { id: (hosted ? 'tmp-' : '') + uid(), channelId, author: s.name, role: s.role, text: text.trim(), at: Date.now(), mine: true };
+    const m: Message = { id: (hosted ? 'tmp-' : '') + uid(), channelId, author: s.name, role: s.role, house: postsAsHouse(state), text: text.trim(), at: Date.now(), mine: true };
     set({ messages: [...state.messages, m], lastRead: { ...state.lastRead, [channelId]: Date.now() } });
     if (!hosted) return;
-    db.from('messages').insert({ channel_id: channelId, author: s.id, body: m.text }).select().single().then(({ data, error }) => {
+    db.from('messages').insert({ channel_id: channelId, author: s.id, body: m.text, as_house: !!m.house }).select().single().then(({ data, error }) => {
       if (error) { set({ messages: state.messages.filter((x) => x.id !== m.id) }); fail(error); return; }
       const real = toMessage(data);
       set({ messages: state.messages.some((x) => x.id === real.id) ? state.messages.filter((x) => x.id !== m.id) : state.messages.map((x) => (x.id === m.id ? real : x)) });

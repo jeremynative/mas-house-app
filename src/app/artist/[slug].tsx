@@ -17,7 +17,7 @@ export default function ArtistScreen() {
   const profile = useStore((s) => s.profiles[slug]);
   const shared = useStore((s) => s.submissions).filter((x) => x.artistSlug === slug && x.status === 'approved');
   const wide = useWide();
-  const mine = session?.role === 'alumni' && session.artistSlug === slug;
+  const mine = !!session && session.role !== 'visitor' && session.artistSlug === slug;
   const canEdit = mine || session?.role === 'admin';
   const [editing, setEditing] = useState(false);
   const [f, setF] = useState({ bio: '', statement: '', website: '', instagram: '', basedIn: '' });

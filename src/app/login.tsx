@@ -16,6 +16,7 @@ const ROLES: { role: Role; label: string; about: string }[] = [
 
 export default function Account() {
   const session = useStore((s) => s.session);
+  const asArtist = useStore((s) => s.asArtist);
   const stationUrl = useStore((s) => s.stationUrl);
   const stationKey = useStore((s) => s.stationKey);
   const stationShared = useStore((s) => s.stationShared);
@@ -62,7 +63,17 @@ export default function Account() {
           <H1>{session.name}</H1>
           <P muted>{session.email}  ·  {ROLES.find((r) => r.role === session.role)?.label}</P>
           <View style={{ marginTop: 16 }}>
-            {session.role === 'alumni' && session.artistSlug ? <Row title="My artist page" sub="See and edit your page" onPress={() => router.push(`/artist/${session.artistSlug}` as any)} /> : null}
+            {session.role === 'admin' && session.artistSlug ? (
+              <View style={{ marginBottom: 6 }}>
+                <Text style={{ fontSize: 15, color: colors.muted, marginBottom: 6 }}>Use the app as</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <Chip label="Ma’s House admin" on={!asArtist} onPress={() => actions.actAsArtist(false)} />
+                  <Chip label={`Artist: ${session.name}`} on={asArtist} onPress={() => actions.actAsArtist(true)} />
+                </View>
+                <P muted>{asArtist ? 'Your chat messages are posted under your own name. Admin tools stay available.' : 'Your chat messages are posted as Ma’s House.'}</P>
+              </View>
+            ) : null}
+            {session.artistSlug && session.role !== 'visitor' ? <Row title="My artist page" sub="See and edit your page" onPress={() => router.push(`/artist/${session.artistSlug}` as any)} /> : null}
             {session.role !== 'visitor' ? <Row title="Share a show or news" sub="Send it to Ma’s House to repost" onPress={() => router.push('/submit' as any)} /> : null}
             {hosted && session.role === 'admin' ? <Row title="People and roles" sub={`${people.length} signed up. Choose who is alumni or admin.`} onPress={() => router.push('/admin/people' as any)} /> : null}
             {session.role === 'admin' ? <Row title="Alumni submissions" sub={pending ? `${pending} waiting for review` : 'Nothing waiting'} onPress={() => router.push('/admin/review' as any)} /> : null}

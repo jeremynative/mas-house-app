@@ -1,14 +1,15 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { Button, P, Page, s, SignInPrompt } from '@/components/ui';
 import { niceDate } from '@/lib/site';
-import { actions, canSee, useStore } from '@/lib/store';
+import { actions, canSee, postsAsHouse, useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const session = useStore((st) => st.session);
+  const asHouse = useStore(postsAsHouse);
   const channel = useStore((st) => st.channels.find((c) => c.id === id));
   const all = useStore((st) => st.messages);
   const messages = all.filter((m) => m.channelId === id);
@@ -40,7 +41,7 @@ export default function Chat() {
             return (
               <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%' }}>
                 <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 2, textAlign: mine ? 'right' : 'left' }}>
-                  {m.author}{m.role === 'admin' ? ' (Ma’s House)' : m.role === 'alumni' ? ' (alumni)' : ''}  ·  {new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                  {m.house ? `Ma’s House (${m.author.split(' ')[0]})` : m.author}{m.house ? '' : m.role === 'alumni' ? ' (alumni)' : m.role === 'admin' ? ' (artist)' : ''}  ·  {new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                 </Text>
                 <View style={{ backgroundColor: mine ? colors.red : colors.card, borderRadius: 12, padding: 10, borderWidth: mine ? 0 : 1, borderColor: colors.line }}>
                   <Text selectable style={{ fontSize: 16, lineHeight: 22, color: mine ? '#fff' : colors.ink }}>{m.text}</Text>
@@ -49,11 +50,21 @@ export default function Chat() {
             );
           }} />
         {channel.archived ? <View style={{ padding: 14 }}><P muted>This studio visit is archived and read-only.</P></View> : (
-          <View style={{ flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.line, backgroundColor: '#fff' }}>
+          <View style={{ borderTopWidth: 1, borderColor: colors.line, backgroundColor: '#fff' }}>
+          {session.role === 'admin' && session.artistSlug ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Posting as ${asHouse ? 'Ma’s House' : session.name}. Press to switch.`} onPress={() => actions.actAsArtist(asHouse)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 44 }}>
+              <Text style={{ fontSize: 15, color: colors.muted }}>Posting as </Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.ink }}>{asHouse ? 'Ma’s House' : session.name}</Text>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.red, marginLeft: 'auto' }}>Switch</Text>
+            </Pressable>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: 8, padding: 10, paddingTop: session.role === 'admin' && session.artistSlug ? 0 : 10 }}>
             <TextInput accessibilityLabel="Message" value={text} onChangeText={setText} placeholder={visit ? 'Add a note or message' : `Message #${channel.name}`}
               placeholderTextColor="#a39c90" multiline style={[s.input, { flex: 1, maxHeight: 120 }]}
               onKeyPress={(e: any) => { if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) { e.preventDefault(); send(); } }} />
             <Button title="Send" onPress={send} disabled={!text.trim()} />
+          </View>
           </View>
         )}
       </View>
