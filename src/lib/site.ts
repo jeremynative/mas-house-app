@@ -39,22 +39,42 @@ const image = (p: any, small = false) => {
   const z = m?.media_details?.sizes || {};
   return (small && z.medium?.source_url) || z.medium_large?.source_url || z.medium?.source_url || m?.source_url || '';
 };
-const POST_FIELDS = '_embed=wp:featuredmedia&_fields=id,slug,link,date,title,excerpt,_links,_embedded';
+const POST_FIELDS = '_embed=wp:featuredmedia&_fields=id,slug,link,date,modified,title,excerpt,_links,_embedded';
+// Names compared without accents, capitals or punctuation, so one artist entered twice shows once.
+export const sameName = (n: string) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 export async function loadArtists(): Promise<Artist[]> {
   const pages = await Promise.all([1, 2, 3].map((n) =>
     get(`/wp/v2/posts?categories=2869&per_page=100&page=${n}&${POST_FIELDS}`).catch(() => [])));
-  return pages.flat().map((p: any) => {
+  // mashouse.studio has a few artists on two pages; keep the page changed most recently.
+  const newest = new Map<string, any>();
+  for (const p of pages.flat() as any[]) {
+    const k = sameName(decode(p.title.rendered).split(/\s+[\u2013\u2014-]\s+/)[0]);
+    const had = newest.get(k);
+    if (!had || String(p.modified) > String(had.modified)) newest.set(k, p);
+  }
+  return [...newest.values()].map((p: any) => {
     const [name, label] = decode(p.title.rendered).split(/\s+[\u2013\u2014-]\s+/);
     return { slug: p.slug, name, label: label || '', image: image(p, true), link: p.link, excerpt: plain(p.excerpt.rendered) };
   }).sort((a: Artist, b: Artist) => a.name.localeCompare(b.name));
 }
 
-export async function loadArtistPage(slug: string): Promise<{ name: string; label: string; image: string; link: string; text: string } | null> {
+export async function loadArtistPage(slug: string): Promise<{ name: string; label: string; image: string; link: string; text: string; statement: string; facts: [string, string][]; website: string; instagram: string } | null> {
   const [p] = await get(`/wp/v2/posts?slug=${encodeURIComponent(slug)}&_embed=wp:featuredmedia&_fields=id,slug,link,title,content,_links,_embedded`);
   if (!p) return null;
   const [name, label] = decode(p.title.rendered).split(/\s+[\u2013\u2014-]\s+/);
-  return { name, label: label || '', image: image(p), link: p.link, text: plain(p.content.rendered) };
+  // Artist pages keep the portrait, biography and (when there is one) statement in named sections.
+  const html: string = p.content.rendered;
+  const part = (name: string) => html.match(new RegExp('<section class="ma-artist-page__' + name + '"[^>]*>([^]*?)</section>'))?.[1] || '';
+  const portrait = html.match(/ma-artist-page__portrait[^>]*>\s*<img[^>]*\ssrc="([^"]+)"/)?.[1] || '';
+  const sectioned = html.includes('ma-artist-page__');
+  // Facts are a list of 'Label: value' lines. Website and Instagram are left to the buttons above.
+  const facts = [...part('facts').matchAll(/<li>\s*<strong>([^<]*)<\/strong>([^]*?)<\/li>/g)]
+    .map((m) => [decode(m[1]).replace(/:\s*$/, '').trim(), plain(m[2])] as [string, string]).filter(([k, v]) => k && v && !/^(website|instagram)$/i.test(k));
+  // <br> inside a biography is a paragraph break.
+  const prose = (h: string) => plain(h.replace(/<br\s*\/?>/g, '</p><p>'));
+  return { name, label: label || '', image: portrait || image(p), link: p.link, text: sectioned ? prose(part('bio')) : plain(html), statement: prose(part('statement')), facts,
+    website: part('facts').match(/Website:<\/strong>\s*<a href="([^"]+)"/)?.[1] || '', instagram: part('facts').match(/Instagram:<\/strong>\s*<a href="([^"]+)"/)?.[1] || '' };
 }
 
 export type NewsItem = { id: number; title: string; date: string; link: string; image: string; excerpt: string };
@@ -82,3 +102,16 @@ export const niceDate = (s: string, withTime = false) => {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
     (withTime ? ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '');
 };
+
+// A page of mashouse.studio (for example 'about'), read live so the app always shows the site's current words.
+export async function loadSitePage(slug: string): Promise<{ title: string; link: string; image: string; imageAlt: string; text: string } | null> {
+  const [p] = await get(`/wp/v2/pages?slug=${encodeURIComponent(slug)}&_fields=id,slug,link,title,content`);
+  if (!p) return null;
+  const html: string = p.content.rendered;
+  const img = html.match(/<img[^>]*>/)?.[0] || '';
+  return {
+    title: decode(p.title.rendered), link: p.link,
+    image: img.match(/\ssrc="([^"]+)"/)?.[1] || '', imageAlt: decode(img.match(/\salt="([^"]*)"/)?.[1] || ''),
+    text: plain(html.replace(/<figcaption[^]*?<\/figcaption>/g, '')),
+  };
+}

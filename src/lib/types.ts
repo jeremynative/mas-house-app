@@ -11,7 +11,7 @@ export type Channel = {
   artist?: string; date?: string; archived?: boolean; createdBy?: string; mine?: boolean;
 };
 export type Message = { id: string; channelId: string; author: string; role: Role | 'system'; text: string; at: number; mine?: boolean };
-export type Profile = { bio?: string; website?: string; instagram?: string; basedIn?: string; updatedAt?: number };
+export type Profile = { bio?: string; statement?: string; website?: string; instagram?: string; basedIn?: string; updatedAt?: number };
 export type Submission = {
   id: string; kind: 'show' | 'news'; title: string; date: string; venue: string; link: string;
   details: string; by: string; artistSlug?: string; status: 'pending' | 'approved'; at: number;

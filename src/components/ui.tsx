@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -51,6 +52,22 @@ export function Field({ label, hint, ...rest }: TextInputProps & { label: string
       <TextInput accessibilityLabel={label} placeholderTextColor="#a39c90" {...rest}
         style={[s.input, rest.multiline && { minHeight: 110, textAlignVertical: 'top' }, rest.style]} />
       {hint ? <Text style={s.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+// A search box with an X at the far right that clears it whenever it holds text.
+export function SearchBox({ value, onChangeText, label, style, ...rest }: TextInputProps & { value: string; onChangeText: (t: string) => void; label: string }) {
+  return (
+    <View style={[{ justifyContent: 'center' }, style]}>
+      <TextInput accessibilityLabel={label} value={value} onChangeText={onChangeText} placeholderTextColor="#a39c90" autoCorrect={false}
+        returnKeyType="search" {...rest} style={[s.input, { paddingRight: 48 }]} />
+      {value ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => onChangeText('')} hitSlop={6}
+          style={{ position: 'absolute', right: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="close-circle" size={22} color={colors.muted} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }

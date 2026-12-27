@@ -2,9 +2,9 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { Button, Chip, Grid, H2, Loading, P, Page, Row, s } from '@/components/ui';
-import { loadArtists, loadExhibitions, loadNews, loadUpcoming, niceDate, useFeed } from '@/lib/site';
+import { Pressable, Text, View } from 'react-native';
+import { Button, Chip, Grid, H2, Loading, P, Page, Row, s, SearchBox } from '@/components/ui';
+import { loadArtists, loadExhibitions, loadNews, loadUpcoming, niceDate, sameName, useFeed } from '@/lib/site';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 import type { Artist } from '@/lib/types';
@@ -43,8 +43,8 @@ export default function ArtistsScreen() {
 
       {tab === 'artists' ? (
         <>
-          <TextInput accessibilityLabel="Search artists" value={q} onChangeText={setQ} placeholder="Search artists" placeholderTextColor="#a39c90" style={[s.input, { marginBottom: 14 }]} />
-          {artists.data ? <Grid items={artists.data.filter((a) => a.name.toLowerCase().includes(q.toLowerCase()))} render={(a) => <ArtistCard a={a} />} /> : <Loading error={artists.error} />}
+          <SearchBox label="Search artists" value={q} onChangeText={setQ} placeholder="Search artists" style={{ marginBottom: 14 }} />
+          {artists.data ? <Grid items={artists.data.filter((a) => sameName(a.name).includes(sameName(q)))} render={(a) => <ArtistCard a={a} />} /> : <Loading error={artists.error} />}
         </>
       ) : null}
 

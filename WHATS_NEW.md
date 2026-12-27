@@ -1,3 +1,13 @@
+- The Ma's House logo is in the header; pressing the logo or the name opens the About page from mashouse.studio inside the app.
+    Test: on the Art tab press the logo at the top; the About page should open with the group photo and text.
+- Search suggests artists, titles and materials as you type, has an X at the right to clear it, and ignores accents (elan finds Élan).
+    Test: on the Art tab type "elan"; one suggestion "Élan Cadiz, Artist, 6 artworks" should show. Press the X; the box should empty.
+- The Art tab can be sorted: newest added, title, artist, newest made, oldest made, price.
+    Test: press "Title A–Z"; the first artworks should start with numbers or A.
+- Every artwork page ends with "About the artist": portrait (or a placeholder), biography, and statement when there is one.
+    Test: open No. 545 and scroll to the bottom; Yooyeon Nam's portrait and biography should show.
+- Artist pages show the biography in paragraphs and the facts as a list, instead of the whole web page run together. An artist with two pages on the site shows once.
+    Test: Artists tab, open Toussaint Rosefort; no "Back to Community Artists" text. Search "Darby"; one card.
 - Scanning needs no setup: at the house, on the house Wi-Fi, open Scan and take a picture of an artwork. Before, each phone had to have the station address typed in.
     Test: on the house Wi-Fi, open Scan, fit an artwork in the picture and press Scan artwork; it should name the artwork. Off the Wi-Fi, Scan should say it works at the house and offer Look up by number.
 - First version: art search and number lookup, camera scan, chat rooms and studio visits, artists and shows, shop, admin label printing and add to Airtable.

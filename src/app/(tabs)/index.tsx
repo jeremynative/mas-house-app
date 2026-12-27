@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { ArtworkCard, Button, Chip, Grid, Note, P, Page, s } from '@/components/ui';
-import { forSale, search, useCatalog } from '@/lib/catalog';
+import { Ionicons } from '@expo/vector-icons';
+import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ArtworkCard, Button, Chip, Grid, Note, P, Page, SearchBox, s } from '@/components/ui';
+import { forSale, search, SORTS, sortArtworks, suggest, useCatalog, type SortKey, type Suggestion } from '@/lib/catalog';
 import { colors } from '@/lib/theme';
 
 export default function ArtScreen() {
@@ -11,8 +12,16 @@ export default function ArtScreen() {
   const [number, setNumber] = useState('');
   const [filter, setFilter] = useState<'all' | 'sale'>('all');
   const [missing, setMissing] = useState('');
+  const [sort, setSort] = useState<SortKey>('added');
+  const [open, setOpen] = useState(false);   // suggestions show while typing, and close once one is chosen
   const artworks = useMemo(() => catalog.filter((a) => a.kind === 'artwork'), [catalog]);
-  const shown = useMemo(() => search(artworks, q).filter((a) => filter === 'all' || forSale(a)), [artworks, q, filter]);
+  const shown = useMemo(() => sortArtworks(search(artworks, q).filter((a) => filter === 'all' || forSale(a)), sort), [artworks, q, filter, sort]);
+
+  const ideas = useMemo(() => (open ? suggest(artworks, q) : []), [open, artworks, q]);
+  const choose = (x: Suggestion) => {
+    setOpen(false); Keyboard.dismiss();
+    if (x.kind === 'artwork' && x.id) router.push(`/artwork/${x.id}` as any); else setQ(x.text);
+  };
 
   const lookUp = () => {
     const n = number.trim().replace(/^0+/, '');
@@ -35,13 +44,32 @@ export default function ArtScreen() {
         {missing ? <Note tone="warn">No artwork with number {missing} is in the app yet.</Note> : null}
       </View>
 
-      <TextInput accessibilityLabel="Search artworks" value={q} onChangeText={setQ} placeholder="Search title, artist, material"
-        placeholderTextColor="#a39c90" style={[s.input, { marginBottom: 10 }]} clearButtonMode="while-editing" />
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14, alignItems: 'center' }}>
+      <SearchBox label="Search artworks" value={q} onChangeText={(t) => { setQ(t); setOpen(!!t); }} placeholder="Search title, artist, material"
+        style={{ marginBottom: ideas.length ? 0 : 10 }} onSubmitEditing={() => setOpen(false)} />
+      {ideas.length ? (
+        <View accessibilityLabel="Suggestions" style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 10, marginTop: 4, marginBottom: 10, overflow: 'hidden' }}>
+          {ideas.map((x, i) => (
+            <Pressable key={x.kind + (x.id || x.text)} accessibilityRole="button" accessibilityLabel={`${x.text}, ${x.sub}`} onPress={() => choose(x)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 52, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line, backgroundColor: pressed ? '#f3ede4' : undefined })}>
+              <Ionicons name={x.kind === 'artist' ? 'person-outline' : x.kind === 'artwork' ? 'image-outline' : 'color-palette-outline'} size={20} color={colors.muted} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '600', color: colors.ink }} numberOfLines={1}>{x.text}</Text>
+                <Text style={{ fontSize: 13, color: colors.muted }} numberOfLines={1}>{x.sub}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10, alignItems: 'center' }}>
         <Chip label="All artworks" on={filter === 'all'} onPress={() => setFilter('all')} />
         <Chip label="For sale" on={filter === 'sale'} onPress={() => setFilter('sale')} />
         <Text style={{ color: colors.muted, marginLeft: 'auto' }}>{shown.length} of {artworks.length}</Text>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginBottom: 14 }}
+        contentContainerStyle={{ gap: 8, alignItems: 'center' }} accessibilityLabel="Sort artworks">
+        <Text style={{ color: colors.muted, fontSize: 15 }}>Sort</Text>
+        {SORTS.map(([k, label]) => <Chip key={k} label={label} on={sort === k} onPress={() => setSort(k)} />)}
+      </ScrollView>
       {shown.length ? <Grid items={shown} render={(a) => <ArtworkCard a={a} />} /> : <P muted>Nothing matches that search.</P>}
     </Page>
   );

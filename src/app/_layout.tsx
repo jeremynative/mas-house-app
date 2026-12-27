@@ -27,6 +27,7 @@ export default function RootLayout() {
         <Stack.Screen name="artwork/[id]" options={{ title: 'Artwork' }} />
         <Stack.Screen name="artist/[slug]" options={{ title: 'Artist' }} />
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
+        <Stack.Screen name="about" options={{ title: 'About' }} />
         <Stack.Screen name="login" options={{ title: 'Account' }} />
         <Stack.Screen name="submit" options={{ title: 'Share a show or news' }} />
         <Stack.Screen name="admin/add" options={{ title: 'Add to Airtable' }} />

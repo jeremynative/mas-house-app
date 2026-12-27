@@ -27,7 +27,7 @@ create trigger on_auth_user_created after insert on auth.users for each row exec
 -- What alumni have written for their artist page (shown in the app in place of the website text).
 create table artist_pages (
   artist_slug text primary key,
-  bio text, based_in text, website text, instagram text,
+  bio text, statement text, based_in text, website text, instagram text,
   updated_by uuid references profiles on delete set null, updated_at timestamptz not null default now()
 );
 

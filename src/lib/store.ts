@@ -101,7 +101,7 @@ async function load() {
   const shared = (settings.data || []).find((x: any) => x.key === 'station_url')?.value;
   if (typeof shared === 'string' && shared !== state.stationShared) state = { ...state, stationShared: shared };
   const profiles: Record<string, Profile> = {};
-  for (const p of pages.data || []) profiles[p.artist_slug] = { bio: p.bio || '', website: p.website || '', instagram: p.instagram || '', basedIn: p.based_in || '', updatedAt: Date.parse(p.updated_at) };
+  for (const p of pages.data || []) profiles[p.artist_slug] = { bio: p.bio || '', statement: p.statement || '', website: p.website || '', instagram: p.instagram || '', basedIn: p.based_in || '', updatedAt: Date.parse(p.updated_at) };
   if (!user) {
     if (live) { db.removeChannel(live); live = null; }
     set({ ready: true, session: null, people: [], channels: [], messages: [], profiles, submissions: (subs.data || []).map(toSubmission) });
@@ -223,7 +223,7 @@ export const actions = {
   },
   saveProfile(slug: string, p: Profile) {
     set({ profiles: { ...state.profiles, [slug]: { ...p, updatedAt: Date.now() } } });
-    if (hosted) db.from('artist_pages').upsert({ artist_slug: slug, bio: p.bio || '', based_in: p.basedIn || '', website: p.website || '', instagram: p.instagram || '',
+    if (hosted) db.from('artist_pages').upsert({ artist_slug: slug, bio: p.bio || '', statement: p.statement || '', based_in: p.basedIn || '', website: p.website || '', instagram: p.instagram || '',
       updated_by: state.session?.id, updated_at: new Date().toISOString() }).then(({ error }) => fail(error));
   },
   submit(sub: Omit<Submission, 'id' | 'status' | 'at' | 'by'>) {

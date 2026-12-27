@@ -2,12 +2,49 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import * as WebBrowser from 'expo-web-browser';
+import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, H1, P, Page, useWide } from '@/components/ui';
+import { Button, H1, H2, P, Page, useWide } from '@/components/ui';
+import { loadArtistPage, useFeed } from '@/lib/site';
 import { artistSlugOf, findArtwork, forSale, money, useCatalog } from '@/lib/catalog';
 import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
+
+// The artist, at the bottom of every artwork page: portrait (or a placeholder), biography and statement.
+// The words come from the artist's page in the app when they have written one, otherwise from mashouse.studio.
+function AboutArtist({ name, slug, portrait }: { name: string; slug: string; portrait?: string }) {
+  const page = useFeed(() => (slug ? loadArtistPage(slug) : Promise.resolve(null)), [slug]);
+  const profile = useStore((st) => (slug ? st.profiles[slug] : undefined));
+  const wide = useWide();
+  const [all, setAll] = useState(false);
+  const bio = profile?.bio?.trim() || page.data?.text || '';
+  const statement = profile?.statement?.trim() || page.data?.statement || '';
+  const image = portrait || page.data?.image || '';
+  const long = bio.length > 700 && !all;
+  return (
+    <View style={{ marginTop: 28, paddingTop: 20, borderTopWidth: 1, borderColor: colors.line }}>
+      <H2>About the artist</H2>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'center' }}>
+        {image ? (
+          <Image source={image} style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: '#eee9df' }} contentFit="cover" accessibilityLabel={`Portrait of ${name}`} />
+        ) : (
+          <View accessibilityLabel="No portrait yet" style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: '#eee9df', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="person" size={84} color="#c9c0b0" />
+          </View>
+        )}
+        <View style={{ flex: 1, alignSelf: 'stretch' }}>
+          <Text style={{ fontSize: 20, fontWeight: '700', color: colors.ink, marginBottom: 8 }}>{name}</Text>
+          {bio ? (long ? bio.slice(0, bio.lastIndexOf(' ', 600)) + '…' : bio).split(/\n+/).map((para, i) => <View key={i} style={{ marginBottom: 10 }}><P>{para}</P></View>)
+            : <P muted>{slug && !page.data && !page.error ? 'Loading…' : 'No biography has been added for this artist yet.'}</P>}
+          {long ? <Pressable accessibilityRole="button" onPress={() => setAll(true)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.red, fontWeight: '700', fontSize: 16 }}>Read more</Text></Pressable> : null}
+          {statement ? (<><Text style={{ fontSize: 17, fontWeight: '700', color: colors.ink, marginTop: 14, marginBottom: 6 }}>Artist statement</Text><P>{statement}</P></>) : null}
+          {slug ? <View style={{ alignItems: 'flex-start', marginTop: 12 }}><Button title={`More about ${name.split(' ')[0]}`} kind="plain" onPress={() => router.push(`/artist/${slug}` as any)} /></View> : null}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function ArtworkScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,6 +94,7 @@ export default function ArtworkScreen() {
           </View>
         </View>
       </View>
+      {a.artist ? <AboutArtist name={a.artist} slug={slug} portrait={a.artistPortrait} /> : null}
     </Page>
   );
 }
