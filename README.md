@@ -79,3 +79,11 @@ Live pieces outside this repository:
 - **On view**: an admin marks artworks from the artwork page; nothing is marked yet. Airtable's own "On View" value is not read.
 
 Open: iOS build, email sender for sign-in codes, Airtable token for the station (Add to Airtable), web version on mashouse.studio, merging duplicate artists that have two site pages.
+
+### Scan update, 2026-12-27 (later)
+- Scan screen has a framing guide; the camera photo is cropped to the frame before it is sent. Light button turns on the flashlight.
+- Station also tries the middle of a visitor photo (`fingerprints(buf, { query: true })`).
+- `cd server && node bench-scan.js 60` measures recognition on simulated hard photos (station must be running). Result on this date: 59/60 right with the frame, 44/60 without.
+- Known limit: works from one series by one artist can be mistaken for each other, and an artwork with no record can be reported as its nearest sibling.
+- Fixed: apps were not reading the shared station address (swapped query results in `store.ts` load), so Scan said "not switched on" unless an address was typed on the device. Releases apk-2 and apk-3 had this bug.
+- Not done: station does not start with Windows; no Airtable token (only store-listed works are scannable); not tried with a real camera at the house.
