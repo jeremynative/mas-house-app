@@ -1,0 +1,62 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { Button, P, Page, s, SignInPrompt } from '@/components/ui';
+import { niceDate } from '@/lib/site';
+import { actions, canSee, useStore } from '@/lib/store';
+import { colors } from '@/lib/theme';
+
+export default function Chat() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const session = useStore((st) => st.session);
+  const channel = useStore((st) => st.channels.find((c) => c.id === id));
+  const all = useStore((st) => st.messages);
+  const messages = all.filter((m) => m.channelId === id);
+  const [text, setText] = useState('');
+  const list = useRef<FlatList>(null);
+  useEffect(() => { if (id) actions.markRead(id); }, [id, messages.length]);
+
+  if (!session) return <Page><SignInPrompt what="join the chat" /></Page>;
+  if (!channel || !canSee(channel, session) || (channel.kind === 'visit' && session.role === 'visitor')) return <Page><P>This room is not open to you.</P></Page>;
+  const visit = channel.kind === 'visit';
+  const canArchive = visit && (session.role === 'admin' || (channel.mine ?? channel.createdBy === session.name));
+  const send = () => { actions.send(channel.id, text); setText(''); };
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.paper }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <Stack.Screen options={{ title: visit ? channel.name : `# ${channel.name}` }} />
+      <View style={{ flex: 1, width: '100%', maxWidth: 820, alignSelf: 'center' }}>
+        <View style={{ padding: 12, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={{ flex: 1, color: colors.muted, fontSize: 14 }}>
+            {[visit && channel.date && `Studio visit, ${niceDate(channel.date)}`, channel.about, channel.archived && 'Archived'].filter(Boolean).join('  ·  ')}
+          </Text>
+          {canArchive ? <Button title={channel.archived ? 'Reopen' : 'Archive'} kind="plain" onPress={() => actions.setArchived(channel.id, !channel.archived)} /> : null}
+        </View>
+        <FlatList ref={list} data={messages} keyExtractor={(m) => m.id} contentContainerStyle={{ padding: 12, gap: 10 }}
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          ListEmptyComponent={<P muted>{visit ? 'No notes yet. Write what was seen and said, and what to follow up on.' : 'No messages yet. Say hello.'}</P>}
+          renderItem={({ item: m }) => {
+            const mine = m.mine ?? m.author === session.name;
+            return (
+              <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%' }}>
+                <Text style={{ fontSize: 12, color: colors.muted, marginBottom: 2, textAlign: mine ? 'right' : 'left' }}>
+                  {m.author}{m.role === 'admin' ? ' (Ma’s House)' : m.role === 'alumni' ? ' (alumni)' : ''}  ·  {new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                </Text>
+                <View style={{ backgroundColor: mine ? colors.red : colors.card, borderRadius: 12, padding: 10, borderWidth: mine ? 0 : 1, borderColor: colors.line }}>
+                  <Text selectable style={{ fontSize: 16, lineHeight: 22, color: mine ? '#fff' : colors.ink }}>{m.text}</Text>
+                </View>
+              </View>
+            );
+          }} />
+        {channel.archived ? <View style={{ padding: 14 }}><P muted>This studio visit is archived and read-only.</P></View> : (
+          <View style={{ flexDirection: 'row', gap: 8, padding: 10, borderTopWidth: 1, borderColor: colors.line, backgroundColor: '#fff' }}>
+            <TextInput accessibilityLabel="Message" value={text} onChangeText={setText} placeholder={visit ? 'Add a note or message' : `Message #${channel.name}`}
+              placeholderTextColor="#a39c90" multiline style={[s.input, { flex: 1, maxHeight: 120 }]}
+              onKeyPress={(e: any) => { if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) { e.preventDefault(); send(); } }} />
+            <Button title="Send" onPress={send} disabled={!text.trim()} />
+          </View>
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}

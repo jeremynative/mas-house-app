@@ -1,0 +1,13 @@
+{
+  "name": "mas-house-station",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node station.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "sharp": "^0.35.6"
+  }
+}

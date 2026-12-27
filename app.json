@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Ma's House",
+    "slug": "mas-house",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "studio.mashouse.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Point the camera at an artwork at Ma's House to see its story.",
+        "NSPhotoLibraryUsageDescription": "Choose a photo of an artwork to look it up.",
+        "NSLocalNetworkUsageDescription": "Connects to the Ma's House station on the house Wi-Fi to recognise artworks and print labels."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "studio.mashouse.app",
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Point the camera at an artwork at Ma's House to see its story.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-image",
+      "expo-web-browser",
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a photo of an artwork to look it up."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "scheme": "mashouse",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
