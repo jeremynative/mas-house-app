@@ -1,3 +1,4 @@
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
@@ -6,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, H1, H2, P, Page, useWide } from '@/components/ui';
+import { useRecording } from '@/lib/recordings';
 import { loadArtistPage, useFeed } from '@/lib/site';
 import { artistSlugOf, findArtwork, forSale, money, useCatalog } from '@/lib/catalog';
 import { useStore } from '@/lib/store';
@@ -53,10 +55,20 @@ export default function ArtworkScreen() {
   const wide = useWide();
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => { Speech.stop(); }, []);
+  // A recording in a person's voice when there is one; otherwise the phone reads the text.
+  const recording = useRecording(String(id));
+  const player = useAudioPlayer(recording || null);
+  const sound = useAudioPlayerStatus(player);
+  useEffect(() => { setAudioModeAsync({ playsInSilentMode: true }).catch(() => {}); }, []);
   if (!a) return <Page><P>This artwork is not in the app.</P></Page>;
 
   const details = [['Year', a.year], ['Material', a.medium], ['Size', a.size], ['Inventory number', a.inv]].filter(([, v]) => v);
   const listen = () => {
+    if (recording) {
+      if (sound.playing) { player.pause(); return; }
+      if (sound.didJustFinish || (sound.duration && sound.currentTime >= sound.duration - 0.2)) player.seekTo(0);
+      player.play(); return;
+    }
     if (speaking) { Speech.stop(); setSpeaking(false); return; }
     const text = [`${a.title}${a.artist ? ', by ' + a.artist : ''}.`, a.year, a.medium ? a.medium + '.' : '', a.story].filter(Boolean).join(' ');
     setSpeaking(true);
@@ -78,7 +90,7 @@ export default function ArtworkScreen() {
             </Pressable>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-            <Button title={speaking ? 'Stop audio' : 'Listen'} kind="plain" onPress={listen} />
+            <Button title={recording ? (sound.playing ? 'Pause' : 'Listen') : speaking ? 'Stop audio' : 'Listen'} kind="plain" onPress={listen} />
             {forSale(a) ? <Button title={`Buy  ${money(a.price)}`} onPress={() => WebBrowser.openBrowserAsync(a.url)} />
               : a.url ? <Button title="View on mashouse.studio" kind="plain" onPress={() => WebBrowser.openBrowserAsync(a.url)} /> : null}
             {admin ? <Button title="Print label" kind="plain" onPress={() => router.push({ pathname: '/admin/print', params: { id: a.id } } as any)} /> : null}

@@ -5,7 +5,7 @@ name: Build Android APK
 on:
   push:
     branches: [main]
-    paths-ignore: ["**/*.md", "server/**", "supabase/**"]
+    paths-ignore: ["**/*.md", "server/**", "supabase/**", "audio/**"]
   workflow_dispatch:
 
 concurrency:
