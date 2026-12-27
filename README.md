@@ -57,14 +57,15 @@ Settings go in `server/.env`:
 - Recorded audio per artwork (Airtable has no audio field yet; Listen reads the story aloud).
 - Putting the web version on mashouse.studio.
 
-## Releases (planned, same pattern as On This Site)
+## Releases
 
-- **Android beta (APK + Obtainium):** build a signed APK with `eas build -p android --profile preview` (or a local Gradle build),
-  attach it to a GitHub release, and add that repository in Obtainium on the admin's phone so each new release shows up as an update.
-  Every app change adds a plain line at the top of `WHATS_NEW.md` with an indented `Test:` line under it; that text is the release note Obtainium shows.
-  Needs: a GitHub repository for this app and one signing key that is kept and reused for every build (a new key means uninstalling first).
-- **iOS (App Store / TestFlight):** `eas build -p ios` then `eas submit`. Needs an Apple Developer account ($99 a year) and an Expo account.
-- **Google Play:** optional, later; needs a Google Play developer account ($25 once).
-- **Web (mashouse.studio):** `npx expo export -p web` makes the site files in `dist/`.
-
-None of these is set up yet.
+- **Android beta (APK + Obtainium):** every push to `main` on github.com/jeremynative/mas-house-app runs
+  `.github/workflows/build-apk.yml`, which builds a signed APK and publishes it as a release tagged `apk-N`
+  with the file `mas-house-latest.apk`. In Obtainium, add the app by that repository address.
+  Every app change adds a plain line at the top of `WHATS_NEW.md` with an indented `Test:` line under it; that entry becomes the release note.
+  The signing key lives in the repository's secrets, with a backup on the house PC in `C:\Users\JD\.mas-house-signing`.
+  Every update must be signed with that same key, so keep the backup.
+- **Phone sign-in:** the emailed link opens the installed app (`mashouse://login`), which signs you in.
+- **iOS (App Store / TestFlight):** not set up. Needs an Apple Developer account and an Expo account (`eas build -p ios`, `eas submit`).
+- **Google Play:** not set up; optional.
+- **Web (mashouse.studio):** not set up. `npx expo export -p web` makes the site files in `dist/`.
