@@ -97,7 +97,7 @@ function refresh(): Promise<void> {
 async function load() {
   const { data: auth } = await db.auth.getSession();
   const user = auth.session?.user;
-  const [pages, subs, settings, viewing] = await Promise.all([
+  const [pages, settings, subs, viewing] = await Promise.all([
     db.from('artist_pages').select('*'),
     db.from('app_settings').select('key,value'),
     db.from('submissions').select('*').order('created_at', { ascending: false }),
