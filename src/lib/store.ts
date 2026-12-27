@@ -197,7 +197,8 @@ export const actions = {
     const before = state.onView;
     set({ onView: on ? [...before.filter((x) => x !== id), id] : before.filter((x) => x !== id) });
     if (!hosted) return '';
-    const { error } = on ? await db.from('on_view').upsert({ artwork_id: id }) : await db.from('on_view').delete().eq('artwork_id', id);
+    const res = on ? await db.from('on_view').insert({ artwork_id: id }) : await db.from('on_view').delete().eq('artwork_id', id);
+    const error = res.error && res.error.code !== '23505' ? res.error : null;   // already marked is fine
     if (error) set({ onView: before });
     return error ? friendly(error.message) : '';
   },
