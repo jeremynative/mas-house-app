@@ -18,6 +18,7 @@ export default function Account() {
   const session = useStore((s) => s.session);
   const stationUrl = useStore((s) => s.stationUrl);
   const stationKey = useStore((s) => s.stationKey);
+  const stationShared = useStore((s) => s.stationShared);
   const pending = useStore((s) => s.submissions.filter((x) => x.status === 'pending').length);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -36,19 +37,21 @@ export default function Account() {
   const people = useStore((s) => s.people);
   const sendCode = async () => { setBusy(true); setProblem(''); const e = await actions.requestCode(email, name); setBusy(false); if (e) setProblem(e); else setSentTo(email.trim()); };
   const useCode = async () => { setBusy(true); setProblem(''); const e = await actions.verifyCode(sentTo, code); setBusy(false); if (e) setProblem(e); else { setCode(''); setSentTo(''); } };
-  useEffect(() => { setUrl(stationUrl); setKey(stationKey); }, [stationUrl, stationKey]);
+  useEffect(() => { setUrl(stationUrl || stationShared); setKey(stationKey); }, [stationUrl, stationShared, stationKey]);
 
   const matches = find.length >= 2 ? (artists.data || []).filter((a) => a.name.toLowerCase().includes(find.toLowerCase())).slice(0, 6) : [];
   const picked = (artists.data || []).find((a) => a.slug === slug);
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
 
   const check = async () => {
-    actions.setStation(/^https?:\/\//.test(url.trim()) || !url.trim() ? url : 'http://' + url.trim(), key);
+    const address = (/^https?:\/\//.test(url.trim()) || !url.trim() ? url : 'http://' + url.trim()).trim().replace(/\/+$/, '');
+    actions.setStation(address, key);
     if (!url.trim()) { setStatus(null); return; }
     try {
       const h = await station.health();
       setStatus({ tone: 'good', text: `Connected. ${h.artworks} artworks ready to scan. Airtable ${h.airtable ? 'connected' : 'not connected yet'}.` +
-        (key.trim() ? (h.admin ? ' Admin key accepted.' : ' Admin key not accepted.') : '') });
+        (key.trim() ? (h.admin ? ' Admin key accepted.' : ' Admin key not accepted.') : '') +
+        (hosted && session?.role === 'admin' ? ((await actions.shareStation(address)) ? ' Could not share the address with everyone’s app.' : ' Everyone’s app now uses this address by itself.') : '') });
     } catch (e: any) { setStatus({ tone: 'warn', text: String(e?.message || e) }); }
   };
 
@@ -122,6 +125,7 @@ export default function Account() {
         </>
       )}
 
+      {(!hosted || session?.role === 'admin') ? (<>
       <H2>Ma’s House station</H2>
       <P muted>The station is the service on the house PC that recognises artworks, adds them to Airtable and prints labels. Its address is shown when it starts.</P>
       <View style={{ marginTop: 10 }}>
@@ -131,6 +135,7 @@ export default function Account() {
       </View>
       {status ? <Note tone={status.tone}>{status.text}</Note> : null}
       <View style={{ alignItems: 'flex-start' }}><Button title="Save and test" kind="plain" onPress={check} /></View>
+      </>) : null}
     </Page>
   );
 }

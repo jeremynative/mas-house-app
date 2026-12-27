@@ -1,10 +1,11 @@
 // Talks to the Ma's House Station (server/station.js) on the house network.
-import { getState } from './store';
+import { getState, stationAddress } from './store';
 import type { Artwork } from './types';
 
 async function call(path: string, body?: unknown, timeoutMs = 30000) {
-  const { stationUrl, stationKey } = getState();
-  if (!stationUrl) throw new Error('No station address yet. Add it under Account.');
+  const { stationKey } = getState();
+  const stationUrl = stationAddress(getState());
+  if (!stationUrl) throw new Error('Scanning is not switched on yet.');
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -19,7 +20,7 @@ async function call(path: string, body?: unknown, timeoutMs = 30000) {
     return j;
   } catch (e: any) {
     if (e?.name === 'AbortError' || /network|fetch/i.test(String(e?.message))) {
-      throw new Error('Could not reach the station. Are you on the house Wi-Fi, and is the station running?');
+      throw new Error('Could not reach Ma’s House. Scanning works when your phone is on the Ma’s House Wi-Fi.');
     }
     throw e;
   } finally {

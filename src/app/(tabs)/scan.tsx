@@ -3,18 +3,27 @@ import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Button, H2, Note, P, Page, Row } from '@/components/ui';
 import { findArtwork, useCatalog } from '@/lib/catalog';
 import { scanPhoto } from '@/lib/scanPhoto';
 import { station, type ScanResult } from '@/lib/station';
-import { useStore } from '@/lib/store';
+import { stationAddress, useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
 export default function ScanScreen() {
   const catalog = useCatalog();
-  const stationUrl = useStore((s) => s.stationUrl);
+  const stationUrl = useStore(stationAddress);
+  const [reach, setReach] = useState<'checking' | 'ok' | 'away'>('checking');
+  // Each time the Scan tab is opened, check quietly whether the house station can be reached.
+  const check = useCallback(() => {
+    if (!stationUrl) return;
+    setReach('checking');
+    station.health().then(() => setReach('ok')).catch(() => setReach('away'));
+  }, [stationUrl]);
+  useFocusEffect(check);
   const admin = useStore((s) => s.session?.role === 'admin');
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -49,10 +58,10 @@ export default function ScanScreen() {
   if (!stationUrl) {
     return (
       <Page>
-        <H2>Scanning works at the house</H2>
-        <P>Point your camera at an artwork at Ma’s House and the app tells you its story. Scanning uses the Ma’s House station on the house Wi-Fi.</P>
-        <View style={{ marginTop: 14, alignItems: 'flex-start' }}><Button title="Add the station address" onPress={() => router.push('/login' as any)} /></View>
-        <Note>Not at the house? Use the number lookup or search on the Art tab.</Note>
+        <H2>Scanning is not switched on yet</H2>
+        <P>When it is, you point your camera at an artwork at Ma’s House and the app tells you its story.</P>
+        <Note>For now, type the number on an artwork’s label on the Art tab.</Note>
+        {admin ? <View style={{ marginTop: 14, alignItems: 'flex-start' }}><Button title="Set up the station" onPress={() => router.push('/login' as any)} /></View> : null}
       </Page>
     );
   }
@@ -64,7 +73,15 @@ export default function ScanScreen() {
       <Page width={720}>
         <Image source={photo} style={{ width: '100%', height: 260, borderRadius: 10, backgroundColor: '#222' }} contentFit="contain" accessibilityLabel="Your photo" />
         {busy ? <View style={{ padding: 24, alignItems: 'center' }}><ActivityIndicator color={colors.red} /><P muted>Looking for this artwork…</P></View> : null}
-        {error ? <Note tone="warn">{error}</Note> : null}
+        {error ? (
+          <>
+            <Note tone="warn">{error}</Note>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <Button title="Try again" onPress={() => identify(photo)} />
+              <Button title="Look up by number" kind="plain" onPress={() => router.push('/' as any)} />
+            </View>
+          </>
+        ) : null}
         {result && result.result !== 'none' && top ? (
           <>
             <H2>{result.result === 'match' ? 'This looks like' : 'This might be'}</H2>
@@ -114,7 +131,17 @@ export default function ScanScreen() {
         </View>
       )}
       <View style={{ padding: 16, gap: 10, backgroundColor: '#111' }}>
-        <Text style={{ color: '#ddd', textAlign: 'center', fontSize: 15 }}>Stand in front of the artwork and fit all of it in the picture.</Text>
+        {reach === 'away' ? (
+          <View style={{ backgroundColor: '#3a2a12', borderRadius: 10, padding: 12, gap: 10 }}>
+            <Text style={{ color: '#fff', fontSize: 15, lineHeight: 21 }}>Scanning works at Ma’s House, with your phone on the house Wi-Fi. Join the Wi-Fi, then press Try again. Anywhere else, use the number on the label.</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button title="Try again" onPress={check} />
+              <Button title="Look up by number" kind="plain" onPress={() => router.push('/' as any)} />
+            </View>
+          </View>
+        ) : (
+          <Text style={{ color: '#ddd', textAlign: 'center', fontSize: 15 }}>Stand in front of the artwork and fit all of it in the picture.</Text>
+        )}
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
           {permission?.granted ? <Button title="Scan artwork" onPress={shoot} style={{ minWidth: 170 }} /> : null}
           <Button title="Choose a photo" kind="plain" onPress={pick} />

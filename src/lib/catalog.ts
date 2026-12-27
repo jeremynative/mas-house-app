@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import snapshot from '../data/catalog.json';
 import { station } from './station';
-import { useStore } from './store';
+import { stationAddress, useStore } from './store';
 import type { Artwork } from './types';
 
 let items: Artwork[] = (snapshot as any).items;
@@ -11,7 +11,7 @@ const listeners = new Set<() => void>();
 let loadedFrom = '';
 
 export function useCatalog(): Artwork[] {
-  const url = useStore((s) => s.stationUrl);
+  const url = useStore(stationAddress);
   useEffect(() => {
     if (!url || loadedFrom === url) return;
     loadedFrom = url;

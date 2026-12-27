@@ -113,6 +113,16 @@ grant select, insert, update on artist_pages, channels to authenticated;
 grant select, insert, delete on messages to authenticated;
 grant select, insert, update, delete on submissions to authenticated;
 
+-- Settings every app reads by itself. 'station_url' is the address of the station on the house PC,
+-- so visitors can scan artworks without typing anything. An admin sets it under Account > Save and test.
+create table app_settings (key text primary key, value text not null, updated_at timestamptz not null default now());
+alter table app_settings enable row level security;
+create policy "read settings" on app_settings for select using (true);
+create policy "admins add settings" on app_settings for insert to authenticated with check (my_role() = 'admin');
+create policy "admins change settings" on app_settings for update to authenticated using (my_role() = 'admin') with check (my_role() = 'admin');
+grant select on app_settings to anon, authenticated;
+grant insert, update on app_settings to authenticated;
+
 -- Live chat: new messages and room changes reach open apps as they happen.
 alter publication supabase_realtime add table messages, channels;
 

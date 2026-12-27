@@ -18,6 +18,7 @@ type State = {
   session: Session | null;
   stationUrl: string;
   stationKey: string;
+  stationShared: string;   // the house station address every app picks up by itself (hosted mode)
   channels: Channel[];
   messages: Message[];
   profiles: Record<string, Profile>;
@@ -35,7 +36,7 @@ const seedChannels: Channel[] = [
 ];
 
 let state: State = {
-  ready: false, session: null, stationUrl: '', stationKey: '', channels: hosted ? [] : seedChannels,
+  ready: false, session: null, stationUrl: '', stationKey: '', stationShared: '', channels: hosted ? [] : seedChannels,
   messages: [], profiles: {}, submissions: [], lastRead: {}, people: [], error: '',
 };
 const KEY = 'mashouse.v1';
@@ -45,7 +46,7 @@ function set(patch: Partial<State>) {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
   const { ready, people, error, ...all } = state;
-  const save = hosted ? { stationUrl: all.stationUrl, stationKey: all.stationKey, lastRead: all.lastRead } : all;
+  const save = hosted ? { stationUrl: all.stationUrl, stationKey: all.stationKey, stationShared: all.stationShared, lastRead: all.lastRead } : all;
   AsyncStorage.setItem(hosted ? KEY + '.device' : KEY, JSON.stringify(save)).catch(() => {});
 }
 
@@ -57,6 +58,8 @@ export function useStore<T>(pick: (s: State) => T): T {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => pick(state), () => pick(state));
 }
 export const getState = () => state;
+// The station address in use: one typed on this device wins, otherwise the shared one.
+export const stationAddress = (s: { stationUrl: string; stationShared: string }) => s.stationUrl || s.stationShared;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // ---------- hosted mode ----------
@@ -90,10 +93,13 @@ function refresh(): Promise<void> {
 async function load() {
   const { data: auth } = await db.auth.getSession();
   const user = auth.session?.user;
-  const [pages, subs] = await Promise.all([
+  const [pages, subs, settings] = await Promise.all([
     db.from('artist_pages').select('*'),
+    db.from('app_settings').select('key,value'),
     db.from('submissions').select('*').order('created_at', { ascending: false }),
   ]);
+  const shared = (settings.data || []).find((x: any) => x.key === 'station_url')?.value;
+  if (typeof shared === 'string' && shared !== state.stationShared) state = { ...state, stationShared: shared };
   const profiles: Record<string, Profile> = {};
   for (const p of pages.data || []) profiles[p.artist_slug] = { bio: p.bio || '', website: p.website || '', instagram: p.instagram || '', basedIn: p.based_in || '', updatedAt: Date.parse(p.updated_at) };
   if (!user) {
@@ -173,6 +179,13 @@ export const actions = {
   },
   signOut() { if (hosted) db.auth.signOut().then(({ error }) => fail(error)); else set({ session: null }); },
 
+  // Admin: make this station address the one every app uses by itself.
+  async shareStation(url: string): Promise<string> {
+    if (!hosted) return '';
+    const { error } = await db.from('app_settings').upsert({ key: 'station_url', value: url, updated_at: new Date().toISOString() });
+    if (!error) set({ stationShared: url });
+    return error ? friendly(error.message) : '';
+  },
   setStation(stationUrl: string, stationKey: string) {
     set({ stationUrl: stationUrl.trim().replace(/\/+$/, ''), stationKey: stationKey.trim().toUpperCase() });
   },
