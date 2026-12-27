@@ -134,3 +134,12 @@ insert into channels (id, name, kind, about, min_role) values
   ('opportunities', 'opportunities', 'channel', 'Open calls, grants and shows worth sharing', 'visitor'),
   ('alumni', 'alumni', 'channel', 'Resident alumni only', 'alumni'),
   ('house-team', 'house-team', 'channel', 'Staff and volunteers', 'admin');
+
+-- Artworks an admin has marked as on view at the house (ids are the app's artwork ids).
+create table if not exists on_view (artwork_id text primary key, added_at timestamptz not null default now());
+alter table on_view enable row level security;
+create policy "anyone reads on view" on on_view for select to anon, authenticated using (true);
+create policy "admins mark on view" on on_view for insert to authenticated with check (my_role() = 'admin');
+create policy "admins take off view" on on_view for delete to authenticated using (my_role() = 'admin');
+grant select on on_view to anon, authenticated;
+grant insert, delete on on_view to authenticated;

@@ -204,9 +204,9 @@ async function label({ lines, widthIn, heightIn, printer, print }) {
 }
 
 // ---- web server -------------------------------------------------------------
-const readBody = (req) => new Promise((resolve, reject) => {
+const readBody = (req, max = 25e6) => new Promise((resolve, reject) => {
   const chunks = []; let size = 0;
-  req.on('data', (c) => { size += c.length; if (size > 25e6) { reject(Object.assign(new Error('Too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+  req.on('data', (c) => { size += c.length; if (size > max) { reject(Object.assign(new Error('Too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
   req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(Object.assign(new Error('Bad request'), { status: 400 })); } });
   req.on('error', reject);
 });
@@ -214,6 +214,12 @@ const isAdmin = (req) => {
   const k = Buffer.from(String(req.headers['x-station-key'] || '').toUpperCase()), want = Buffer.from(cfg.STATION_ADMIN_KEY);
   return k.length === want.length && crypto.timingSafeEqual(k, want);
 };
+
+// The station can be reached from the internet (so scanning works on cell signal), so it limits how much
+// work strangers can ask of it: a cap on scans per minute and at a time, and a lock after wrong admin keys.
+const scans = { times: [], running: 0 };
+const wrongKeys = { count: 0, until: 0 };
+const busy = (msg, status = 429) => Object.assign(new Error(msg), { status });
 
 const server = http.createServer(async (req, res) => {
   const send = (status, body) => {
@@ -228,12 +234,23 @@ const server = http.createServer(async (req, res) => {
     if (route === 'GET /health') return send(200, { ok: true, name: "Ma's House Station", artworks: index.length, airtable: !!AIRTABLE_TOKEN, admin: isAdmin(req) });
     if (route === 'GET /catalog') return send(200, { items: catalog });
     if (route === 'POST /identify') {
-      const { image } = await readBody(req);
-      if (!image) return send(400, { error: 'No photo.' });
-      return send(200, match(await fingerprints(Buffer.from(image, 'base64')), index));
+      const now = Date.now();
+      scans.times = scans.times.filter((t) => now - t < 60000);
+      if (scans.times.length >= 40 || scans.running >= 3) throw busy('The scanner is busy. Try again in a moment.');
+      scans.times.push(now); scans.running++;
+      try {
+        const { image } = await readBody(req, 8e6);
+        if (!image) return send(400, { error: 'No photo.' });
+        return send(200, match(await fingerprints(Buffer.from(image, 'base64')), index));
+      } finally { scans.running--; }
     }
     if (url.pathname.startsWith('/admin/')) {
-      if (!isAdmin(req)) return send(401, { error: 'Admin station key needed.' });
+      if (Date.now() < wrongKeys.until) return send(429, { error: 'Too many wrong keys. Try again in 15 minutes.' });
+      if (!isAdmin(req)) {
+        if (++wrongKeys.count >= 8) { wrongKeys.count = 0; wrongKeys.until = Date.now() + 15 * 60000; }
+        return send(401, { error: 'Admin station key needed.' });
+      }
+      wrongKeys.count = 0;
       if (route === 'GET /admin/printers') return send(200, { printers: await listPrinters() });
       if (route === 'POST /admin/label') return send(200, await label(await readBody(req)));
       if (route === 'POST /admin/artworks') return send(200, await addArtwork(await readBody(req)));

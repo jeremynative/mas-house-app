@@ -1,3 +1,5 @@
+- Scanning works on cell signal as well as Wi-Fi, with nothing to enter. Listen plays a recording in Jeremy's voice where one exists. New "On view now" filter on the Art tab; admins mark artworks on view from the artwork page.
+    Test: turn Wi-Fi off, open Scan and scan an artwork. Open any artwork as admin, press "Mark as on view", then choose "On view now" on the Art tab.
 - An admin who is also an artist can switch between "Ma's House admin" and their artist profile, under Account and above the message box in chat. Messages show as Ma's House or under their own name.
     Test: open Account; "Use the app as" shows two choices. Open a chat room; "Posting as Ma's House" shows above the message box, and Switch changes it to your name.
 - The Ma's House logo is in the header; pressing the logo or the name opens the About page from mashouse.studio inside the app.

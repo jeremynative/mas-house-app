@@ -133,7 +133,7 @@ export default function ScanScreen() {
       <View style={{ padding: 16, gap: 10, backgroundColor: '#111' }}>
         {reach === 'away' ? (
           <View style={{ backgroundColor: '#3a2a12', borderRadius: 10, padding: 12, gap: 10 }}>
-            <Text style={{ color: '#fff', fontSize: 15, lineHeight: 21 }}>Scanning works at Ma’s House, with your phone on the house Wi-Fi. Join the Wi-Fi, then press Try again. Anywhere else, use the number on the label.</Text>
+            <Text style={{ color: '#fff', fontSize: 15, lineHeight: 21 }}>The scanner at Ma’s House is not answering right now. Check your connection and press Try again, or use the number on the label.</Text>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Button title="Try again" onPress={check} />
               <Button title="Look up by number" kind="plain" onPress={() => router.push('/' as any)} />

@@ -4,18 +4,20 @@ import { Ionicons } from '@expo/vector-icons';
 import { Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { ArtworkCard, Button, Chip, Grid, Note, P, Page, SearchBox, s } from '@/components/ui';
 import { forSale, search, SORTS, sortArtworks, suggest, useCatalog, type SortKey, type Suggestion } from '@/lib/catalog';
+import { useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
 export default function ArtScreen() {
   const catalog = useCatalog();
   const [q, setQ] = useState('');
   const [number, setNumber] = useState('');
-  const [filter, setFilter] = useState<'all' | 'sale'>('all');
+  const [filter, setFilter] = useState<'all' | 'sale' | 'view'>('all');
   const [missing, setMissing] = useState('');
   const [sort, setSort] = useState<SortKey>('added');
+  const onView = useStore((st) => st.onView);
   const [open, setOpen] = useState(false);   // suggestions show while typing, and close once one is chosen
   const artworks = useMemo(() => catalog.filter((a) => a.kind === 'artwork'), [catalog]);
-  const shown = useMemo(() => sortArtworks(search(artworks, q).filter((a) => filter === 'all' || forSale(a)), sort), [artworks, q, filter, sort]);
+  const shown = useMemo(() => sortArtworks(search(artworks, q).filter((a) => filter === 'all' || (filter === 'view' ? onView.includes(a.id) : forSale(a))), sort), [artworks, q, filter, sort, onView]);
 
   const ideas = useMemo(() => (open ? suggest(artworks, q) : []), [open, artworks, q]);
   const choose = (x: Suggestion) => {
@@ -60,8 +62,9 @@ export default function ArtScreen() {
           ))}
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Chip label="All artworks" on={filter === 'all'} onPress={() => setFilter('all')} />
+        <Chip label="On view now" on={filter === 'view'} onPress={() => setFilter('view')} />
         <Chip label="For sale" on={filter === 'sale'} onPress={() => setFilter('sale')} />
         <Text style={{ color: colors.muted, marginLeft: 'auto' }}>{shown.length} of {artworks.length}</Text>
       </View>

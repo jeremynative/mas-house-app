@@ -10,7 +10,7 @@ import { Button, H1, H2, P, Page, useWide } from '@/components/ui';
 import { useRecording } from '@/lib/recordings';
 import { loadArtistPage, useFeed } from '@/lib/site';
 import { artistSlugOf, findArtwork, forSale, money, useCatalog } from '@/lib/catalog';
-import { useStore } from '@/lib/store';
+import { actions, useStore } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
 // The artist, at the bottom of every artwork page: portrait (or a placeholder), biography and statement.
@@ -52,6 +52,7 @@ export default function ArtworkScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const a = findArtwork(useCatalog(), id);
   const admin = useStore((s) => s.session?.role === 'admin');
+  const viewing = useStore((s) => s.onView.includes(String(id)));
   const wide = useWide();
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => { Speech.stop(); }, []);
@@ -83,6 +84,7 @@ export default function ArtworkScreen() {
         <Image source={a.image} style={{ width: wide ? '50%' : '100%', aspectRatio: 1, backgroundColor: '#eee9df', borderRadius: 10 }}
           contentFit="contain" accessibilityLabel={`${a.title}${a.artist ? ' by ' + a.artist : ''}`} />
         <View style={{ flex: 1 }}>
+          {viewing ? <Text style={{ alignSelf: 'flex-start', backgroundColor: colors.red, color: '#fff', fontWeight: '700', fontSize: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginBottom: 8, overflow: 'hidden' }}>On view now at Ma’s House</Text> : null}
           <H1>{a.title}</H1>
           {a.artist ? (
             <Pressable accessibilityRole="link" disabled={!slug} onPress={() => router.push(`/artist/${slug}` as any)}>
@@ -93,6 +95,7 @@ export default function ArtworkScreen() {
             <Button title={recording ? (sound.playing ? 'Pause' : 'Listen') : speaking ? 'Stop audio' : 'Listen'} kind="plain" onPress={listen} />
             {forSale(a) ? <Button title={`Buy  ${money(a.price)}`} onPress={() => WebBrowser.openBrowserAsync(a.url)} />
               : a.url ? <Button title="View on mashouse.studio" kind="plain" onPress={() => WebBrowser.openBrowserAsync(a.url)} /> : null}
+            {admin ? <Button title={viewing ? 'Take off view' : 'Mark as on view'} kind="plain" onPress={() => actions.setOnView(a.id, !viewing)} /> : null}
             {admin ? <Button title="Print label" kind="plain" onPress={() => router.push({ pathname: '/admin/print', params: { id: a.id } } as any)} /> : null}
           </View>
           {a.story ? <P>{a.story}</P> : <P muted>No story has been written for this artwork yet.</P>}

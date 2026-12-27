@@ -18,6 +18,7 @@ type State = {
   session: Session | null;
   stationUrl: string;
   stationKey: string;
+  onView: string[];        // artwork ids marked as on view at the house
   stationShared: string;   // the house station address every app picks up by itself (hosted mode)
   channels: Channel[];
   messages: Message[];
@@ -37,7 +38,7 @@ const seedChannels: Channel[] = [
 ];
 
 let state: State = {
-  ready: false, session: null, stationUrl: '', stationKey: '', stationShared: '', channels: hosted ? [] : seedChannels,
+  ready: false, session: null, stationUrl: '', stationKey: '', stationShared: '', onView: [], channels: hosted ? [] : seedChannels,
   messages: [], profiles: {}, submissions: [], lastRead: {}, asArtist: false, people: [], error: '',
 };
 const KEY = 'mashouse.v1';
@@ -96,11 +97,13 @@ function refresh(): Promise<void> {
 async function load() {
   const { data: auth } = await db.auth.getSession();
   const user = auth.session?.user;
-  const [pages, subs, settings] = await Promise.all([
+  const [pages, subs, settings, viewing] = await Promise.all([
     db.from('artist_pages').select('*'),
     db.from('app_settings').select('key,value'),
     db.from('submissions').select('*').order('created_at', { ascending: false }),
+    db.from('on_view').select('artwork_id'),
   ]);
+  if (viewing.data) state = { ...state, onView: viewing.data.map((x: any) => String(x.artwork_id)) };
   const shared = (settings.data || []).find((x: any) => x.key === 'station_url')?.value;
   if (typeof shared === 'string' && shared !== state.stationShared) state = { ...state, stationShared: shared };
   const profiles: Record<string, Profile> = {};
@@ -187,6 +190,15 @@ export const actions = {
     if (!hosted) return '';
     const { error } = await db.from('app_settings').upsert({ key: 'station_url', value: url, updated_at: new Date().toISOString() });
     if (!error) set({ stationShared: url });
+    return error ? friendly(error.message) : '';
+  },
+  // Admin: mark an artwork as on view at the house, or take it off view.
+  async setOnView(id: string, on: boolean): Promise<string> {
+    const before = state.onView;
+    set({ onView: on ? [...before.filter((x) => x !== id), id] : before.filter((x) => x !== id) });
+    if (!hosted) return '';
+    const { error } = on ? await db.from('on_view').upsert({ artwork_id: id }) : await db.from('on_view').delete().eq('artwork_id', id);
+    if (error) set({ onView: before });
     return error ? friendly(error.message) : '';
   },
   // Admin who is also an artist: switch between Ma’s House and their own artist profile.
