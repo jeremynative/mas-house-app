@@ -70,7 +70,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const rolesFor = (min: Role): Role[] | undefined => (min === 'visitor' ? undefined : min === 'alumni' ? ['alumni', 'admin'] : ['admin']);
 const person = (id: string) => state.people.find((p) => p.id === id);
 const toMessage = (m: any): Message => ({
-  id: String(m.id), channelId: m.channel_id, author: person(m.author)?.name || 'Member', role: person(m.author)?.role || 'visitor', house: !!m.as_house,
+  id: String(m.id), channelId: m.channel_id, author: person(m.author)?.name || 'Member', authorId: m.author, role: person(m.author)?.role || 'visitor', house: !!m.as_house,
   text: m.body, at: Date.parse(m.created_at), mine: m.author === state.session?.id,
 });
 const toChannel = (c: any): Channel => ({

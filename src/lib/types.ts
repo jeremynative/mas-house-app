@@ -10,7 +10,7 @@ export type Channel = {
   id: string; name: string; kind: 'channel' | 'visit'; about?: string; roles?: Role[];
   artist?: string; date?: string; archived?: boolean; createdBy?: string; mine?: boolean;
 };
-export type Message = { id: string; channelId: string; author: string; role: Role | 'system'; house?: boolean; text: string; at: number; mine?: boolean };
+export type Message = { id: string; channelId: string; author: string; authorId?: string; role: Role | 'system'; house?: boolean; text: string; at: number; mine?: boolean };
 export type Profile = { bio?: string; statement?: string; website?: string; instagram?: string; basedIn?: string; updatedAt?: number };
 export type Submission = {
   id: string; kind: 'show' | 'news'; title: string; date: string; venue: string; link: string;

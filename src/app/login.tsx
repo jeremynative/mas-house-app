@@ -5,6 +5,7 @@ import { Button, Chip, Field, H1, H2, Note, P, Page, Row } from '@/components/ui
 import { loadArtists, useFeed } from '@/lib/site';
 import { station } from '@/lib/station';
 import { actions, hosted, useStore } from '@/lib/store';
+import { deleteMyAccount } from '@/lib/safety';
 import { listTakes } from '@/lib/takes';
 import { colors } from '@/lib/theme';
 import type { Role } from '@/lib/types';
@@ -24,6 +25,8 @@ export default function Account() {
   const pending = useStore((s) => s.submissions.filter((x) => x.status === 'pending').length);
   const isAdmin = useStore((s) => s.session?.role === 'admin');
   const [takes, setTakes] = useState(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   useEffect(() => { if (hosted && isAdmin) listTakes().then((t) => setTakes(t.filter((x) => x.status === 'new').length)).catch(() => {}); }, [isAdmin]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -87,6 +90,19 @@ export default function Account() {
             <Button title="Go to the app" onPress={() => router.replace('/' as any)} />
             <Button title="Sign out" kind="plain" onPress={() => actions.signOut()} />
           </View>
+          {hosted ? (
+            <View style={{ marginTop: 28, paddingTop: 16, borderTopWidth: 1, borderColor: colors.line }}>
+              {confirmDelete ? (
+                <>
+                  <P>Delete your account? Your sign-in, chat messages, submissions and recordings list are removed for good. This cannot be undone.</P>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+                    <Button title={deleting ? 'Deleting…' : 'Yes, delete my account'} kind="danger" onPress={() => { if (deleting) return; setDeleting(true); deleteMyAccount().then(() => { setConfirmDelete(false); setDeleting(false); }).catch((e) => { setDeleting(false); setStatus({ tone: 'warn', text: e.message }); }); }} />
+                    <Button title="Keep my account" kind="plain" onPress={() => setConfirmDelete(false)} />
+                  </View>
+                </>
+              ) : <Button title="Delete my account" kind="plain" onPress={() => setConfirmDelete(true)} />}
+            </View>
+          ) : null}
         </>
       ) : hosted ? (
         <>

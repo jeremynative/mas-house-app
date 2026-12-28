@@ -1,3 +1,6 @@
+- For the app stores: Account has Delete my account. In chat, Options under a message lets you report it or hide that person; admins can remove a message and see which were reported.
+  Test: In a chat room, press Options under someone else's message and try Hide this person, then Show hidden.
+  Test: Open Account and check Delete my account asks before doing anything (press Keep my account).
 - Listen now appears only on artworks that have a recording in a person's own voice; the device voice is gone. Artists see Record your statement on their own artworks: the take is private and goes to Account > Artist recordings for an admin to edit. The About page shows the renovated house.
   Test: Open one of your own artworks, press Record, speak, Stop, Play back, then Send to Ma's House.
   Test: As admin, open Account > Artist recordings and play the take.

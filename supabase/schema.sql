@@ -167,3 +167,21 @@ create policy "hear own takes or admin" on storage.objects for select to authent
   using (bucket_id = 'takes' and ((storage.foldername(name))[1] = auth.uid()::text or public.my_role() = 'admin'));
 create policy "admins remove take files" on storage.objects for delete to authenticated
   using (bucket_id = 'takes' and public.my_role() = 'admin');
+
+-- 2026-12-28: what the app stores require: delete your own account, and report messages in chat.
+create or replace function delete_my_account() returns void language sql security definer set search_path = public, auth as
+  $$ delete from auth.users where id = auth.uid() $$;
+revoke all on function delete_my_account() from public, anon;
+grant execute on function delete_my_account() to authenticated;
+
+create table if not exists message_reports (
+  id bigint generated always as identity primary key,
+  message_id bigint not null references messages on delete cascade,
+  reporter uuid not null default auth.uid() references profiles on delete cascade,
+  reason text, created_at timestamptz not null default now(),
+  unique (message_id, reporter)
+);
+alter table message_reports enable row level security;
+create policy "report a message" on message_reports for insert to authenticated with check (reporter = auth.uid());
+create policy "admins read reports" on message_reports for select to authenticated using (my_role() = 'admin');
+create policy "admins clear reports" on message_reports for delete to authenticated using (my_role() = 'admin');
