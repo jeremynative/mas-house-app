@@ -1,3 +1,5 @@
+- New artwork page layout: title, artist, year and material, then an audio player with the transcript always showing under it, then Additional information (dimensions, inventory number).
+  Test: Open an artwork; press the round play button and read the transcript below it.
 - Smaller download: the app is now built for 64-bit phones only.
   Test: Update in Obtainium; the app should open as before.
 - Artwork pages show year, material and size under the title, and the Airtable status (Available, In a collection, Not for sale and so on) under the artist. The Art list shows the year after each title. Artist portraits fill their circle.
