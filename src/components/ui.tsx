@@ -102,7 +102,7 @@ export function ArtworkCard({ a }: { a: Artwork }) {
       <Pressable accessibilityRole="link" accessibilityLabel={`${a.title}${a.artist ? ' by ' + a.artist : ''}`} style={s.card}>
         <Image source={a.thumb || a.image} style={s.cardImg} contentFit="cover" />
         <View style={{ padding: 10 }}>
-          <Text numberOfLines={2} style={s.cardTitle}>{a.title}</Text>
+          <Text numberOfLines={2} style={s.cardTitle}>{a.title}{a.year ? <Text style={{ fontWeight: "400" }}>, {a.year}</Text> : null}</Text>
           {a.artist ? <Text numberOfLines={1} style={s.cardSub}>{a.artist}</Text> : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
             <Text style={s.cardMeta}>{a.inv ? `No. ${a.inv}` : ''}</Text>

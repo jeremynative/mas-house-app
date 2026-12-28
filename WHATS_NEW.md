@@ -1,3 +1,5 @@
+- Artwork pages show year, material and size under the title, and the Airtable status (Available, In a collection, Not for sale and so on) under the artist. The Art list shows the year after each title. Artist portraits fill their circle.
+  Test: Open an artwork; check the line under the title and the status under the artist name.
 - Scan is silent, has tidier camera buttons, and pressing Scan in the bottom bar after a result goes back to the camera. Artwork pictures can be pinched, and tapped to open full screen.
   Test: Scan an artwork; there should be no shutter sound.
   Test: On a scan result, press Scan in the bottom bar; the camera should come back.

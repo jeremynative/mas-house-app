@@ -1,6 +1,7 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
 import { ZoomImage } from '@/components/ZoomImage';
+import { useStatus } from '@/lib/status';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import * as WebBrowser from 'expo-web-browser';
@@ -30,7 +31,9 @@ function AboutArtist({ name, slug, portrait }: { name: string; slug: string; por
       <H2>About the artist</H2>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 16, alignItems: wide ? 'flex-start' : 'center' }}>
         {image ? (
-          <Image source={image} style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: '#eee9df' }} contentFit="cover" accessibilityLabel={`Portrait of ${name}`} />
+          <View style={{ width: 160, height: 160, borderRadius: 80, overflow: 'hidden', backgroundColor: '#eee9df' }}>
+            <Image source={image} style={{ width: 160, height: 160 }} contentFit="cover" contentPosition="top" accessibilityLabel={`Portrait of ${name}`} />
+          </View>
         ) : (
           <View accessibilityLabel="No portrait yet" style={{ width: 160, height: 160, borderRadius: 80, backgroundColor: '#eee9df', alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="person" size={84} color="#c9c0b0" />
@@ -52,6 +55,7 @@ function AboutArtist({ name, slug, portrait }: { name: string; slug: string; por
 export default function ArtworkScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const a = findArtwork(useCatalog(), id);
+  const status = useStatus(a);
   const admin = useStore((s) => s.session?.role === 'admin');
   const viewing = useStore((s) => s.onView.includes(String(id)));
   const wide = useWide();
@@ -77,6 +81,7 @@ export default function ArtworkScreen() {
     Speech.speak(text, { rate: 0.95, onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => setSpeaking(false) });
   };
   const slug = artistSlugOf(a);
+  const facts = [a.year, a.medium, a.size].filter(Boolean).join("  ·  ");
 
   return (
     <Page>
@@ -87,11 +92,13 @@ export default function ArtworkScreen() {
         <View style={{ flex: 1 }}>
           {viewing ? <Text style={{ alignSelf: 'flex-start', backgroundColor: colors.red, color: '#fff', fontWeight: '700', fontSize: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginBottom: 8, overflow: 'hidden' }}>On view now at Ma’s House</Text> : null}
           <H1>{a.title}</H1>
+          {facts ? <Text style={{ fontSize: 16, lineHeight: 23, color: colors.ink, marginTop: -4, marginBottom: 8 }}>{facts}</Text> : null}
           {a.artist ? (
             <Pressable accessibilityRole="link" disabled={!slug} onPress={() => router.push(`/artist/${slug}` as any)}>
-              <Text style={{ fontSize: 18, fontWeight: '600', color: slug ? colors.red : colors.ink, marginBottom: 12 }}>{a.artist}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '600', color: slug ? colors.red : colors.ink, marginBottom: status ? 4 : 12 }}>{a.artist}</Text>
             </Pressable>
           ) : null}
+          {status ? <Text style={{ fontSize: 15, color: colors.muted, marginBottom: 12 }}>{status}</Text> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
             <Button title={recording ? (sound.playing ? 'Pause' : 'Listen') : speaking ? 'Stop audio' : 'Listen'} kind="plain" onPress={listen} />
             {forSale(a) ? <Button title={`Buy  ${money(a.price)}`} onPress={() => WebBrowser.openBrowserAsync(a.url)} />

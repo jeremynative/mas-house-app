@@ -87,3 +87,6 @@ Open: iOS build, email sender for sign-in codes, Airtable token for the station 
 - Known limit: works from one series by one artist can be mistaken for each other, and an artwork with no record can be reported as its nearest sibling.
 - Fixed: apps were not reading the shared station address (swapped query results in `store.ts` load), so Scan said "not switched on" unless an address was typed on the device. Releases apk-2 and apk-3 had this bug.
 - Not done: station does not start with Windows; no Airtable token (only store-listed works are scannable); not tried with a real camera at the house.
+
+### Artwork status
+`data/status.json` is a snapshot of the Airtable "Available" column (inventory number to status), taken 2026-12-27 for artworks in the store. The app reads the newest copy from GitHub, so updating that file on main updates every app without a new release. It does not update by itself: it needs re-exporting from Airtable, or an Airtable token in the station (then the station supplies status live). Terms shown and hidden are in `src/lib/status.ts`.
