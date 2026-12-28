@@ -1,9 +1,9 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
+import { RecordStatement } from '@/components/RecordStatement';
 import { ZoomImage } from '@/components/ZoomImage';
 import { useStatus } from '@/lib/status';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as Speech from 'expo-speech';
 import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
@@ -59,9 +59,8 @@ export default function ArtworkScreen() {
   const admin = useStore((s) => s.session?.role === 'admin');
   const viewing = useStore((s) => s.onView.includes(String(id)));
   const wide = useWide();
-  const [speaking, setSpeaking] = useState(false);
-  useEffect(() => () => { Speech.stop(); }, []);
-  // A recording in a person's voice when there is one; otherwise the phone reads the text.
+  const me = useStore((s) => s.session);
+  // Listen appears only when there is a recording in a person's own voice.
   const recording = useRecording(String(id));
   const player = useAudioPlayer(recording || null);
   const sound = useAudioPlayerStatus(player);
@@ -69,19 +68,14 @@ export default function ArtworkScreen() {
   if (!a) return <Page><P>This artwork is not in the app.</P></Page>;
 
   const listen = () => {
-    if (recording) {
-      if (sound.playing) { player.pause(); return; }
-      if (sound.didJustFinish || (sound.duration && sound.currentTime >= sound.duration - 0.2)) player.seekTo(0);
-      player.play(); return;
-    }
-    if (speaking) { Speech.stop(); setSpeaking(false); return; }
-    const text = [`${a.title}${a.artist ? ', by ' + a.artist : ''}.`, a.year, a.medium ? a.medium + '.' : '', a.story].filter(Boolean).join(' ');
-    setSpeaking(true);
-    Speech.speak(text, { rate: 0.95, onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => setSpeaking(false) });
+    if (sound.playing) { player.pause(); return; }
+    if (sound.didJustFinish || (sound.duration && sound.currentTime >= sound.duration - 0.2)) player.seekTo(0);
+    player.play();
   };
   const slug = artistSlugOf(a);
   const more = [['Dimensions', a.size], ['Inventory number', a.inv]].filter(([, v]) => v);
-  const playing = recording ? sound.playing : speaking;
+  const playing = sound.playing;
+  const mine = !!slug && !!me?.artistSlug && me.artistSlug === slug;
   const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
   const length = recording && sound.duration ? clock(sound.duration) : '';
   const line = { borderTopWidth: 1, borderColor: colors.line, marginTop: 20, paddingTop: 20 } as const;
@@ -106,6 +100,7 @@ export default function ArtworkScreen() {
             {status ? <Text style={{ fontSize: 16, color: colors.muted }}>{status}</Text> : null}
           </View>
 
+          {recording ? (
           <View style={[line, { flexDirection: 'row', alignItems: 'center', gap: 16 }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={playing ? 'Pause audio' : 'Play audio'} onPress={listen}
               style={{ width: 64, height: 64, borderWidth: 1, borderColor: colors.line, backgroundColor: '#f4f1ea', alignItems: 'center', justifyContent: 'center' }}>
@@ -117,13 +112,14 @@ export default function ArtworkScreen() {
               <Text style={{ fontSize: 18, lineHeight: 24, color: colors.ink }}>{a.artist ? `${a.artist}: ${a.title}` : a.title}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
                 <Ionicons name="headset-outline" size={20} color={colors.ink} />
-                <Text style={{ fontSize: 15, color: colors.muted }}>{length || (recording ? 'Audio' : 'Read aloud by your device')}</Text>
+                <Text style={{ fontSize: 15, color: colors.muted }}>{length || 'Audio'}</Text>
               </View>
             </View>
           </View>
+          ) : null}
 
-          <View style={{ marginTop: 18 }}>
-            <Text style={{ fontSize: 15, fontWeight: '800', letterSpacing: 0.5, color: colors.ink, marginBottom: 8 }}>TRANSCRIPT</Text>
+          <View style={recording ? { marginTop: 18 } : line}>
+            <Text style={{ fontSize: 15, fontWeight: '800', letterSpacing: 0.5, color: colors.ink, marginBottom: 8 }}>{recording ? 'TRANSCRIPT' : 'ABOUT THIS WORK'}</Text>
             {a.story ? a.story.split(/\n+/).map((para, i) => <View key={i} style={{ marginBottom: 10 }}><P>{para}</P></View>)
               : <P muted>No story has been written for this artwork yet.</P>}
           </View>
@@ -134,6 +130,8 @@ export default function ArtworkScreen() {
             {admin ? <Button title={viewing ? 'Take off view' : 'Mark as on view'} kind="plain" onPress={() => actions.setOnView(a.id, !viewing)} /> : null}
             {admin ? <Button title="Print label" kind="plain" onPress={() => router.push({ pathname: '/admin/print', params: { id: a.id } } as any)} /> : null}
           </View>
+
+          {mine ? <RecordStatement artworkId={a.id} title={a.title} artistSlug={slug} by={me?.name || a.artist || ''} /> : null}
 
           {more.length ? (
             <View style={line}>

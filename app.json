@@ -56,6 +56,12 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Record yourself talking about your own artwork for Ma's House."
+        }
       ]
     ],
     "scheme": "mashouse",

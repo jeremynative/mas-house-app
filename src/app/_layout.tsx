@@ -35,6 +35,7 @@ export default function RootLayout() {
         <Stack.Screen name="admin/print" options={{ title: 'Print label' }} />
         <Stack.Screen name="admin/people" options={{ title: 'People and roles' }} />
         <Stack.Screen name="admin/review" options={{ title: 'Alumni submissions' }} />
+        <Stack.Screen name="admin/recordings" options={{ title: 'Artist recordings' }} />
       </Stack>
     </GestureHandlerRootView>
   );

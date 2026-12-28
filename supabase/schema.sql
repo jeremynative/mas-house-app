@@ -143,3 +143,27 @@ create policy "admins mark on view" on on_view for insert to authenticated with 
 create policy "admins take off view" on on_view for delete to authenticated using (my_role() = 'admin');
 grant select on on_view to anon, authenticated;
 grant insert, delete on on_view to authenticated;
+
+-- 2026-12-28: rough recordings artists make about their own artworks. Private: the artist and admins only.
+create table if not exists artwork_takes (
+  id bigint generated always as identity primary key,
+  artwork_id text not null, artwork_title text, artist_slug text,
+  author uuid not null references profiles on delete cascade, author_name text,
+  path text not null, seconds int,
+  status text not null default 'new' check (status in ('new', 'done')),
+  created_at timestamptz not null default now()
+);
+alter table artwork_takes enable row level security;
+create policy "own takes or admin" on artwork_takes for select to authenticated using (author = auth.uid() or my_role() = 'admin');
+create policy "artists send takes for their own work" on artwork_takes for insert to authenticated
+  with check (author = auth.uid() and status = 'new' and artist_slug is not null and artist_slug = my_slug());
+create policy "admins mark takes" on artwork_takes for update to authenticated using (my_role() = 'admin') with check (my_role() = 'admin');
+create policy "admins remove takes" on artwork_takes for delete to authenticated using (my_role() = 'admin');
+
+insert into storage.buckets (id, name, public, file_size_limit) values ('takes', 'takes', false, 52428800) on conflict (id) do nothing;
+create policy "artists upload their takes" on storage.objects for insert to authenticated
+  with check (bucket_id = 'takes' and public.my_slug() is not null and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "hear own takes or admin" on storage.objects for select to authenticated
+  using (bucket_id = 'takes' and ((storage.foldername(name))[1] = auth.uid()::text or public.my_role() = 'admin'));
+create policy "admins remove take files" on storage.objects for delete to authenticated
+  using (bucket_id = 'takes' and public.my_role() = 'admin');

@@ -105,13 +105,14 @@ export const niceDate = (s: string, withTime = false) => {
 
 // A page of mashouse.studio (for example 'about'), read live so the app always shows the site's current words.
 export async function loadSitePage(slug: string): Promise<{ title: string; link: string; image: string; imageAlt: string; text: string } | null> {
-  const [p] = await get(`/wp/v2/pages?slug=${encodeURIComponent(slug)}&_fields=id,slug,link,title,content`);
+  const [p] = await get(`/wp/v2/pages?slug=${encodeURIComponent(slug)}&_embed=wp:featuredmedia&_fields=id,slug,link,title,content,_links,_embedded`);
   if (!p) return null;
+  const top = p._embedded?.['wp:featuredmedia']?.[0];
   const html: string = p.content.rendered;
   const img = html.match(/<img[^>]*>/)?.[0] || '';
   return {
     title: decode(p.title.rendered), link: p.link,
-    image: img.match(/\ssrc="([^"]+)"/)?.[1] || '', imageAlt: decode(img.match(/\salt="([^"]*)"/)?.[1] || ''),
+    image: top?.source_url || img.match(/\ssrc="([^"]+)"/)?.[1] || '', imageAlt: decode(top?.alt_text || img.match(/\salt="([^"]*)"/)?.[1] || ''),
     text: plain(html.replace(/<figcaption[^]*?<\/figcaption>/g, '')),
   };
 }

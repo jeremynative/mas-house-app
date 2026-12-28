@@ -1,3 +1,7 @@
+- Listen now appears only on artworks that have a recording in a person's own voice; the device voice is gone. Artists see Record your statement on their own artworks: the take is private and goes to Account > Artist recordings for an admin to edit. The About page shows the renovated house.
+  Test: Open one of your own artworks, press Record, speak, Stop, Play back, then Send to Ma's House.
+  Test: As admin, open Account > Artist recordings and play the take.
+  Test: Open an artwork by another artist; there should be no play button.
 - New artwork page layout: title, artist, year and material, then an audio player with the transcript always showing under it, then Additional information (dimensions, inventory number).
   Test: Open an artwork; press the round play button and read the transcript below it.
 - Smaller download: the app is now built for 64-bit phones only.

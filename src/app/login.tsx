@@ -5,6 +5,7 @@ import { Button, Chip, Field, H1, H2, Note, P, Page, Row } from '@/components/ui
 import { loadArtists, useFeed } from '@/lib/site';
 import { station } from '@/lib/station';
 import { actions, hosted, useStore } from '@/lib/store';
+import { listTakes } from '@/lib/takes';
 import { colors } from '@/lib/theme';
 import type { Role } from '@/lib/types';
 
@@ -21,6 +22,9 @@ export default function Account() {
   const stationKey = useStore((s) => s.stationKey);
   const stationShared = useStore((s) => s.stationShared);
   const pending = useStore((s) => s.submissions.filter((x) => x.status === 'pending').length);
+  const isAdmin = useStore((s) => s.session?.role === 'admin');
+  const [takes, setTakes] = useState(0);
+  useEffect(() => { if (hosted && isAdmin) listTakes().then((t) => setTakes(t.filter((x) => x.status === 'new').length)).catch(() => {}); }, [isAdmin]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('visitor');
@@ -76,6 +80,7 @@ export default function Account() {
             {session.artistSlug && session.role !== 'visitor' ? <Row title="My artist page" sub="See and edit your page" onPress={() => router.push(`/artist/${session.artistSlug}` as any)} /> : null}
             {session.role !== 'visitor' ? <Row title="Share a show or news" sub="Send it to Ma’s House to repost" onPress={() => router.push('/submit' as any)} /> : null}
             {hosted && session.role === 'admin' ? <Row title="People and roles" sub={`${people.length} signed up. Choose who is alumni or admin.`} onPress={() => router.push('/admin/people' as any)} /> : null}
+            {hosted && session.role === 'admin' ? <Row title="Artist recordings" sub={takes ? takes + ' waiting to be edited' : 'Nothing waiting'} onPress={() => router.push('/admin/recordings' as any)} /> : null}
             {session.role === 'admin' ? <Row title="Alumni submissions" sub={pending ? `${pending} waiting for review` : 'Nothing waiting'} onPress={() => router.push('/admin/review' as any)} /> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
