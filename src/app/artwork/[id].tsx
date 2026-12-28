@@ -1,5 +1,6 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Image } from 'expo-image';
+import { ZoomImage } from '@/components/ZoomImage';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
 import * as WebBrowser from 'expo-web-browser';
@@ -81,8 +82,8 @@ export default function ArtworkScreen() {
     <Page>
       <Stack.Screen options={{ title: a.inv ? `No. ${a.inv}` : 'Artwork' }} />
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 20 }}>
-        <Image source={a.image} style={{ width: wide ? '50%' : '100%', aspectRatio: 1, backgroundColor: '#eee9df', borderRadius: 10 }}
-          contentFit="contain" accessibilityLabel={`${a.title}${a.artist ? ' by ' + a.artist : ''}`} />
+        <ZoomImage source={a.image} style={{ width: wide ? '50%' : '100%', aspectRatio: 1, backgroundColor: '#eee9df', borderRadius: 10 }}
+          label={`${a.title}${a.artist ? ' by ' + a.artist : ''}`} />
         <View style={{ flex: 1 }}>
           {viewing ? <Text style={{ alignSelf: 'flex-start', backgroundColor: colors.red, color: '#fff', fontWeight: '700', fontSize: 14, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginBottom: 8, overflow: 'hidden' }}>On view now at Ma’s House</Text> : null}
           <H1>{a.title}</H1>

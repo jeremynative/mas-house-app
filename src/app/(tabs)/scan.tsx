@@ -2,10 +2,10 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Button, H2, Note, P, Page, Row } from '@/components/ui';
 import { findArtwork, useCatalog } from '@/lib/catalog';
 import { scanPhoto } from '@/lib/scanPhoto';
@@ -63,7 +63,7 @@ export default function ScanScreen() {
     }
   };
   const shoot = async () => {
-    const shot = await camera.current?.takePictureAsync({ quality: 0.7 });
+    const shot = await camera.current?.takePictureAsync({ quality: 0.7, shutterSound: false });
     setTorch(false);
     if (shot?.uri) identify(shot.uri, true);
   };
@@ -72,6 +72,9 @@ export default function ScanScreen() {
     if (!r.canceled && r.assets[0]) identify(r.assets[0].uri);
   };
   const reset = () => { setPhoto(''); setResult(null); setError(''); };
+  // Pressing Scan in the bottom bar while a result is showing goes back to the camera.
+  const navigation = useNavigation();
+  useEffect(() => navigation.addListener('tabPress' as any, reset), [navigation]);
 
   if (!stationUrl) {
     return (
@@ -165,12 +168,32 @@ export default function ScanScreen() {
         ) : (
           <Text style={{ color: '#ddd', textAlign: 'center', fontSize: 15 }}>Stand in front of the artwork and fit all of it inside the frame.</Text>
         )}
-        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
-          {permission?.granted ? <Button title="Scan artwork" onPress={shoot} style={{ minWidth: 170 }} /> : null}
-          {permission?.granted ? <Button title={torch ? "Light off" : "Light"} kind="plain" onPress={() => setTorch((t) => !t)} /> : null}
-          <Button title="Choose a photo" kind="plain" onPress={pick} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingTop: 4 }}>
+          <Side icon="images-outline" label="Photos" onPress={pick} />
+          {permission?.granted ? (
+            <Pressable onPress={shoot} accessibilityRole="button" accessibilityLabel="Scan artwork"
+              style={({ pressed }) => ({ width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: colors.red, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="scan" size={28} color="#fff" />
+              </View>
+            </Pressable>
+          ) : <View style={{ width: 76 }} />}
+          {permission?.granted ? <Side icon={torch ? 'flashlight' : 'flashlight-outline'} label={torch ? 'Light on' : 'Light'} onPress={() => setTorch((t) => !t)} /> : <View style={{ width: 64 }} />}
         </View>
       </View>
     </View>
+  );
+}
+
+
+function Side({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
+      style={({ pressed }) => ({ width: 64, alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#2a2a2a', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={24} color="#fff" />
+      </View>
+      <Text style={{ color: '#ddd', fontSize: 13 }}>{label}</Text>
+    </Pressable>
   );
 }

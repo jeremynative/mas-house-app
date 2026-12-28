@@ -1,3 +1,7 @@
+- Scan is silent, has tidier camera buttons, and pressing Scan in the bottom bar after a result goes back to the camera. Artwork pictures can be pinched, and tapped to open full screen.
+  Test: Scan an artwork; there should be no shutter sound.
+  Test: On a scan result, press Scan in the bottom bar; the camera should come back.
+  Test: Open an artwork, tap its picture, then pinch or double-tap to zoom.
 - Scan now shows a frame to fit the artwork in, and reads only what is inside it. A Light button helps in dim rooms.
   Test: Open Scan, fit an artwork inside the white frame, press Scan artwork.
   Test: Press Light on the Scan screen; the phone flashlight should turn on.

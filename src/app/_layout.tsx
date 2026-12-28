@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { actions } from '@/lib/store';
 import { colors } from '@/lib/theme';
 
@@ -17,7 +18,7 @@ export default function RootLayout() {
   const url = Linking.useURL();
   useEffect(() => { if (url && Platform.OS !== 'web') actions.openedLink(url); }, [url]);
   return (
-    <>
+    <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="light" />
       <Stack screenOptions={{
         headerStyle: { backgroundColor: colors.red }, headerTintColor: '#fff',
@@ -35,6 +36,6 @@ export default function RootLayout() {
         <Stack.Screen name="admin/people" options={{ title: 'People and roles' }} />
         <Stack.Screen name="admin/review" options={{ title: 'Alumni submissions' }} />
       </Stack>
-    </>
+    </GestureHandlerRootView>
   );
 }
