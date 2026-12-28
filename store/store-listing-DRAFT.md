@@ -27,6 +27,6 @@ Ma's House & BIPOC Art Studio is a communal art space on the Shinnecock Indian R
 - Encrypted in transit: yes. Users can request deletion: yes, in the app (Account > Delete my account).
 
 ## Still needed
-- Phone screenshots (at least 2 for Google; 6.7-inch and 6.5-inch iPhone sizes for Apple).
+- Phone screenshots: made, in store/screenshots (iphone-6.7 at 1290x2796, iphone-6.5 at 1242x2688, android at 1080x1920). They are taken from the web version, signed out; Scan and Chat are not shown.
 - Google feature graphic, 1024 x 500.
 - A sign-in the store reviewers can use, since they cannot receive an emailed link.

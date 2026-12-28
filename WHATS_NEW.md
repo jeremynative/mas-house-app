@@ -1,3 +1,5 @@
+- The app now also runs on the website at mashouse.studio/app with the same accounts. Fixed the Look up button poking outside its box on small phones.
+  Test: On a computer open mashouse.studio/app/login, ask for a sign-in link, and check the link signs you in there.
 - For the app stores: Account has Delete my account. In chat, Options under a message lets you report it or hide that person; admins can remove a message and see which were reported.
   Test: In a chat room, press Options under someone else's message and try Hide this person, then Show hidden.
   Test: Open Account and check Delete my account asks before doing anything (press Keep my account).

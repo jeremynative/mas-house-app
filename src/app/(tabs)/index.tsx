@@ -40,7 +40,7 @@ export default function ArtScreen() {
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <TextInput accessibilityLabel="Inventory number" value={number} onChangeText={(t) => setNumber(t.replace(/\D/g, ''))}
             keyboardType="number-pad" returnKeyType="search" onSubmitEditing={lookUp} placeholder="e.g. 546" placeholderTextColor="#a39c90"
-            style={[s.input, { flex: 1, fontSize: 22, fontWeight: '700', maxWidth: 220 }]} />
+            style={[s.input, { flex: 1, minWidth: 0, fontSize: 22, fontWeight: '700', maxWidth: 220 }]} />
           <Button title="Look up" onPress={lookUp} disabled={!number} />
         </View>
         {missing ? <Note tone="warn">No artwork with number {missing} is in the app yet.</Note> : null}

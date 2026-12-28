@@ -161,7 +161,7 @@ export const actions = {
     const { error } = await db.auth.signInWithOtp({
       email: email.trim(),
       options: { shouldCreateUser: true, data: name.trim() ? { name: name.trim() } : undefined,
-        emailRedirectTo: Platform.OS === 'web' ? (typeof window !== 'undefined' ? window.location.origin + '/login' : undefined) : Linking.createURL('/login') },
+        emailRedirectTo: Platform.OS === 'web' ? (typeof window !== 'undefined' ? window.location.origin + (process.env.EXPO_BASE_URL || '') + '/login' : undefined) : Linking.createURL('/login') },
     });
     return error ? friendly(error.message) : '';
   },
