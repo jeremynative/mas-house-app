@@ -40,6 +40,9 @@ export default function Account() {
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [withPassword, setWithPassword] = useState(false);
+  const [password, setPassword] = useState('');
+  const usePassword = async () => { setBusy(true); setProblem(''); const e = await actions.passwordSignIn(email, password); setBusy(false); if (e) setProblem(e); else setPassword(''); };
   const [problem, setProblem] = useState('');
   const ready = useStore((s) => s.ready);
   const people = useStore((s) => s.people);
@@ -119,6 +122,19 @@ export default function Account() {
                 <Button title="Use a different email" kind="plain" onPress={() => { setSentTo(''); setCode(''); setProblem(''); }} />
               </View>
             </>
+          ) : withPassword ? (
+            <>
+              <P muted>For accounts Ma’s House has given a password.</P>
+              <View style={{ marginTop: 12 }}>
+                <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+                <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" />
+              </View>
+              {problem ? <Note tone="warn">{problem}</Note> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                <Button title="Sign in" busy={busy} disabled={!emailOk || !password} onPress={usePassword} />
+                <Button title="Email me a link instead" kind="plain" onPress={() => { setWithPassword(false); setPassword(''); setProblem(''); }} />
+              </View>
+            </>
           ) : (
             <>
               <P muted>No password. We email you a sign-in link each time you sign in on a new device. Alumni and admin access is switched on by Ma’s House after your first sign-in.</P>
@@ -127,7 +143,10 @@ export default function Account() {
                 <Field label="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" hint="Shown next to your chat messages. Only needed the first time." />
               </View>
               {problem ? <Note tone="warn">{problem}</Note> : null}
-              <View style={{ alignItems: 'flex-start' }}><Button title="Email me a sign-in link" busy={busy} disabled={!emailOk} onPress={sendCode} /></View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                <Button title="Email me a sign-in link" busy={busy} disabled={!emailOk} onPress={sendCode} />
+                <Button title="I have a password" kind="plain" onPress={() => { setWithPassword(true); setProblem(''); }} />
+              </View>
             </>
           )}
         </>

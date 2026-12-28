@@ -165,6 +165,11 @@ export const actions = {
     });
     return error ? friendly(error.message) : '';
   },
+  // Password sign-in, for the few accounts Ma's House gives a password (app store reviewers).
+  async passwordSignIn(email: string, password: string): Promise<string> {
+    const { error } = await db.auth.signInWithPassword({ email: email.trim(), password });
+    return error ? friendly(error.message) : '';
+  },
   async verifyCode(email: string, code: string): Promise<string> {
     const { error } = await db.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
     return error ? friendly(error.message) : '';

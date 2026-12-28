@@ -30,3 +30,9 @@ Ma's House & BIPOC Art Studio is a communal art space on the Shinnecock Indian R
 - Phone screenshots: made, in store/screenshots (iphone-6.7 at 1290x2796, iphone-6.5 at 1242x2688, android at 1080x1920). They are taken from the web version, signed out; Scan and Chat are not shown.
 - Google feature graphic, 1024 x 500.
 - A sign-in the store reviewers can use, since they cannot receive an emailed link.
+
+## Reviewer sign-in (for App Review notes / Play app access)
+- In the app: Account > I have a password.
+- Email: mashousestudio+appreview@gmail.com
+- Password: the one Jeremy typed in Supabase (not written here; paste it into the store form yourself).
+- The account is a visitor: art, artists, shop, scan, public chat, report/hide, delete account. Alumni and admin screens are not visible to it.

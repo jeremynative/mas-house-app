@@ -1,3 +1,5 @@
+- Sign in has an "I have a password" option, for the account app store reviewers use. Everyone else still signs in with an emailed link.
+  Test: Sign out, open Account, press I have a password, and check Email me a link instead takes you back.
 - The app now also runs on the website at mashouse.studio/app with the same accounts. Fixed the Look up button poking outside its box on small phones.
   Test: On a computer open mashouse.studio/app/login, ask for a sign-in link, and check the link signs you in there.
 - For the app stores: Account has Delete my account. In chat, Options under a message lets you report it or hide that person; admins can remove a message and see which were reported.
