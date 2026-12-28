@@ -1,3 +1,5 @@
+- Smaller download: the app is now built for 64-bit phones only.
+  Test: Update in Obtainium; the app should open as before.
 - Artwork pages show year, material and size under the title, and the Airtable status (Available, In a collection, Not for sale and so on) under the artist. The Art list shows the year after each title. Artist portraits fill their circle.
   Test: Open an artwork; check the line under the title and the status under the artist name.
 - Scan is silent, has tidier camera buttons, and pressing Scan in the bottom bar after a result goes back to the camera. Artwork pictures can be pinched, and tapped to open full screen.
